@@ -38,7 +38,7 @@ lint:
 	shellcheck scripts/dist.sh scripts/dist-test.sh ../.github/scripts/*.sh
 	go vet ./...
 	golangci-lint run ./...
-	@out="$$(gofumpt -l .)"; test -z "$$out" || { echo "gofumpt would change:"; echo "$$out"; exit 1; }
+	@out="$$(gofumpt -l .)" || exit 1; test -z "$$out" || { echo "gofumpt would change:"; echo "$$out"; exit 1; }
 
 # Known vulnerabilities in the dependencies and the standard library that the code really reaches (needs the
 # network, vuln.go.dev); fails on any finding.

@@ -7,6 +7,7 @@ $finder = PhpCsFixer\Finder::create()
     ->append([__DIR__ . '/app/bin/lr-auth', __DIR__ . '/app/bin/check-config', __FILE__, __DIR__ . '/rector.php', __DIR__ . '/scripts/preview.php']);
 
 return new PhpCsFixer\Config()
+    ->setCacheFile(__DIR__ . '/.php-cs-fixer.cache')
     ->setRiskyAllowed(true)
     ->setRules([
         '@PER-CS' => true,

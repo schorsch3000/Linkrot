@@ -96,7 +96,7 @@ lint:
 	@if command -v node >/dev/null; then node --check htdocs/assets/page.js && node --check app/src/Setup/assets/setup.js; else echo 'node not found, page.js and setup.js are not syntax checked'; fi
 	$(BIN)/phpstan analyse --memory-limit=512M --no-progress
 	$(BIN)/rector process --dry-run --no-progress-bar
-	$(BIN)/php-cs-fixer fix --dry-run --diff
+	cd app && vendor/bin/php-cs-fixer fix --config ../.php-cs-fixer.dist.php --dry-run --diff
 
 # Known vulnerabilities of the locked dependencies (needs the network); fails on any advisory.
 audit:
@@ -115,7 +115,7 @@ repro:
 
 fmt:
 	$(BIN)/rector process --no-progress-bar
-	$(BIN)/php-cs-fixer fix
+	cd app && vendor/bin/php-cs-fixer fix --config ../.php-cs-fixer.dist.php
 
 clean:
 	rm -rf build .phpunit.cache .php-cs-fixer.cache
