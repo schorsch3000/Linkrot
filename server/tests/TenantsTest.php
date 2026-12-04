@@ -166,7 +166,7 @@ final class TenantsTest extends TestCase
         try {
             self::assertSame(['lr.example'], Tenants::load($file)->hosts);
             $this->expectException(\InvalidArgumentException::class);
-            $this->expectExceptionMessage('prints output');
+            $this->expectExceptionMessageIsOrContains('prints output');
             Tenants::load($file, strict: true);
         } finally {
             unlink($file);

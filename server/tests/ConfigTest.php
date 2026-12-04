@@ -122,7 +122,7 @@ final class ConfigTest extends TestCase
         file_put_contents($file, "<?php return 'oops';\n");
         try {
             $this->expectException(InvalidArgumentException::class);
-            $this->expectExceptionMessage('must return an array');
+            $this->expectExceptionMessageIs("config: $file must return an array");
             Config::load($file, 'https://lr.example');
         } finally {
             unlink($file);

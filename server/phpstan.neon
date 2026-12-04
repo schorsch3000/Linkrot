@@ -8,3 +8,5 @@ parameters:
         - scripts/preview.php
     excludePaths:
         - app/vendor
+includes:
+    - app/vendor/phpstan/phpstan-deprecation-rules/rules.neon

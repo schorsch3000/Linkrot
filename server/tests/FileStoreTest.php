@@ -101,7 +101,7 @@ final class FileStoreTest extends TestCase
         file_put_contents($this->dir . '/blocker', 'a file where the directory should go');
         try {
             $this->expectException(\RuntimeException::class);
-            $this->expectExceptionMessage('cannot create');
+            $this->expectExceptionMessageIs('cannot create ' . $this->dir . '/blocker/files');
             new FileStore($this->dir . '/blocker/files')->freeSpace();
         } finally {
             unlink($this->dir . '/blocker');
