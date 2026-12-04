@@ -1,5 +1,5 @@
 # Linkrot CLI
-export PATH := $(PATH):/usr/local/go/bin:$(HOME)/go/bin
+export PATH := $(PATH):/usr/local/go/bin:$(HOME)/go/bin:$(abspath ../.tools/bin)
 
 BIN      := bin/linkrot
 VERSION  ?= dev
