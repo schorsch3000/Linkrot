@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the colours of the web pages; Compose draws everything else -->
+    <color name="bg">#F3F4EF</color>
+    <color name="icon_bg">#E8F5EC</color>
+    <color name="icon_fg">#2E7347</color>
+    <color name="rot_a">#5A9A3C</color>
+
+    <style name="Theme.Linkrot" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.Linkrot.Share" parent="Theme.Linkrot">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+    </style>
+</resources>

@@ -1,5 +1,9 @@
 # Root Makefile: forwards targets to every part that has a Makefile.
 PARTS := $(patsubst %/Makefile,%,$(wildcard server/Makefile cli/Makefile))
+# the Android app only where its toolchain is: a JDK and the SDK (in .tools/ or JAVA_HOME and ANDROID_HOME)
+ifneq ($(or $(wildcard .tools/android-sdk),$(ANDROID_HOME)),)
+PARTS += android
+endif
 
 TARGETS := install build dist run test lint audit repro fmt clean precommit
 

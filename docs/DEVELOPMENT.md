@@ -3,7 +3,7 @@
 ## Layout
 
 ```
-Makefile                 runs the same target in server/ and cli/
+Makefile                 runs the same target in server/ and cli/, and android/ where its SDK is (docs/ANDROID.md)
 .githooks/pre-commit     runs `make precommit`
 server/
   Makefile

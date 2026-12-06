@@ -87,6 +87,8 @@ uploads it every time you save, so you can refresh the browser and see what you 
 - **Downloads from the terminal**, with resume, verification and a promise never to overwrite your files: `lr down`.
 - **One user, many devices.** Every device has its own token; a lost laptop costs you one `lr-auth del`.
 - **Many hosts per installation**, each with its own tokens, files, quota and cleanup.
+- **An Android app** for the phone: share any file to linkrot, list, change and delete your files. It connects with the
+  QR code of `lr token new phone --qr`, and its token can only handle files ([docs/ANDROID.md](docs/ANDROID.md)).
 - **Pages you can shape:** colors, taglines, the `X-Rot` header lines, Markdown pages with strict rendering (no raw HTML),
   an imprint link on every page, a start page of your own.
 - **A terminal that behaves.** Results on stdout, progress on stderr, `--json`, `-q` for scripts.
@@ -98,7 +100,7 @@ uploads it every time you save, so you can refresh the browser and see what you 
 **It has not (on purpose)**
 
 - **Accounts.** There is no login, no registration and no sharing between users. You are the account.
-- **A web upload form or an admin UI.** Uploads come from the CLI; settings come from the CLI. Browsers only download.
+- **A web upload form or an admin UI.** Uploads come from the CLI and the Android app; settings come from the CLI. Browsers only download.
 - **Folders.** A file is a file; for a directory, `tar czf - dir | lr up`.
 - **Encryption of your content.** The server sees what you upload. If that matters, encrypt first
   (`age -p secret.txt | lr up --mv secret.txt.age`); the id in the link is the only secret on the public side.
@@ -180,6 +182,7 @@ sudo -u www-data LINKROT_HOST=files.example.com /srv/linkrot/app/bin/lr-auth get
 | [docs/API.md](docs/API.md) | HTTP API: upload protocol, file management, settings, custom files, static pages, public URLs, errors |
 | [docs/CLI.md](docs/CLI.md) | CLI commands (`up`, `ls`, `config`, `custom`, `page`, ...), flags, config file, exit codes, completion |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | installing a release: server tarball, nginx, tokens, CLI binaries, upgrading |
+| [docs/ANDROID.md](docs/ANDROID.md) | the Android app: connecting a phone with `lr token new phone --qr`, sharing to linkrot, building |
 | [docs/SHARED-HOSTING.md](docs/SHARED-HOSTING.md) | the server on a webspace without a shell: the zip, `setup.php`, what it tests |
 | [docs/DOCKER.md](docs/DOCKER.md) | the server as a docker compose stack: image, TLS modes, mail, `linkrot-admin` |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | repository layout, tooling, Makefiles, pre-commit hook, conventions, the README images |
@@ -190,10 +193,11 @@ sudo -u www-data LINKROT_HOST=files.example.com /srv/linkrot/app/bin/lr-auth get
 ```
 server/            PHP application (see docs/SERVER.md)
 cli/               Go client (see docs/CLI.md)
+android/           Android app (see docs/ANDROID.md)
 docs/              documentation; docs/img the images of this README, docs/showcase what makes them
 docker/            what the container image runs (Dockerfile and compose.yaml are at the top)
 .githooks/         versioned git hooks (activated by `make install-hooks`)
-Makefile           delegates to server/ and cli/
+Makefile           delegates to server/, cli/ and android/ (where its SDK is)
 ```
 
 ## License
