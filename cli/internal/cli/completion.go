@@ -153,6 +153,9 @@ func (a *App) registerCompletions(root *cobra.Command) {
 		case "token":
 			for _, sub := range c.Commands() {
 				sub.ValidArgsFunction = onlyFlags
+				if sub.Flags().Lookup("scope") != nil {
+					_ = sub.RegisterFlagCompletionFunc("scope", completeFixed(api.ScopeFull, api.ScopeFiles))
+				}
 			}
 		case "config", "ls", "cleanup", "auth":
 			c.ValidArgsFunction = onlyFlags

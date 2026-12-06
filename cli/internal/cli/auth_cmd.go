@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -145,7 +146,7 @@ func (a *App) authCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			token, err := session.CreateToken(cmd.Context(), name)
+			token, _, err := session.CreateToken(cmd.Context(), name, "")
 			var apiErr *api.Error
 			if errors.As(err, &apiErr) && apiErr.Code == api.CodeDuplicate {
 				return fmt.Errorf("%w: pick another name with --name, or revoke it with `%s token rm %s`", err, a.Name, name)
@@ -185,23 +186,53 @@ func (a *App) listTokens(ctx context.Context, c *api.Client, asJSON bool) error 
 		if t.LastUsedAt != nil {
 			used = time.Unix(*t.LastUsedAt, 0).Format("2006-01-02 15:04")
 		}
-		if _, err := fmt.Fprintf(a.Out, "%s\t%s\n", t.Name, used); err != nil {
+		if _, err := fmt.Fprintf(a.Out, "%s\t%s\t%s\n", t.Name, cmp.Or(t.Scope, api.ScopeFull), used); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (a *App) newToken(ctx context.Context, c *api.Client, name string) error {
+// newToken creates a token and prints it, or with asQR the link for the app as a QR code and as text.
+func (a *App) newToken(ctx context.Context, c *api.Client, name, scope string, asQR bool) error {
 	if !tokenName.MatchString(name) {
 		return usageErrorf("token name %q: use 1-32 characters of a-z and -", name)
 	}
-	token, err := c.CreateToken(ctx, name)
+	token, got, err := c.CreateToken(ctx, name, scope)
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(a.Out, token)
+	if scope != "" && got != scope {
+		// a server from before scopes ignores the wish and makes a token that may do everything: not what was asked for
+		if err := c.DeleteToken(ctx, name); err != nil {
+			return fmt.Errorf("the server made %q a %s token instead of %s, and revoking it failed (%w): revoke it with `%s token rm %s`", name, got, scope, err, a.Name, name)
+		}
+		return fmt.Errorf("the server does not know token scopes (update it): it made %q a %s token instead of %s, so it was revoked again", name, got, scope)
+	}
+	if !asQR {
+		_, err = fmt.Fprintln(a.Out, token)
+		return err
+	}
+	link := pairingURL(c.Base, token, name)
+	code, err := renderQR(link, color.For(a.Out).On())
+	if err != nil {
+		return err
+	}
+	a.say("Scan this with the linkrot app. It holds the token (%s): whoever sees the code can use it.\n", got)
+	_, err = fmt.Fprintf(a.Out, "%s%s\n", code, link)
 	return err
+}
+
+// tokenScope checks --scope; with --qr the token is for a phone and only handles files unless said otherwise.
+func tokenScope(scope string, asQR bool) (string, error) {
+	switch {
+	case scope == "" && asQR:
+		return api.ScopeFiles, nil
+	case scope == "" || scope == api.ScopeFull || scope == api.ScopeFiles:
+		return scope, nil
+	default:
+		return "", usageErrorf("--scope %q: use %s or %s", scope, api.ScopeFull, api.ScopeFiles)
+	}
 }
 
 func (a *App) rmToken(ctx context.Context, c *api.Client, name string) error {
@@ -212,7 +243,7 @@ func (a *App) rmToken(ctx context.Context, c *api.Client, name string) error {
 	return nil
 }
 
-const tokenShellHelp = "ls              list the tokens\nnew <name>      create a token and print it (shown only once)\nrm <name>       revoke a token\nquit            end the session (Ctrl+D does too)\n"
+const tokenShellHelp = "ls              list the tokens\nnew <name>      create a token and print it (shown only once)\nnew <name> qr   create a token that only handles files and show it as a QR code for the app\nrm <name>       revoke a token\nquit            end the session (Ctrl+D does too)\n"
 
 // tokenShell is one session for several operations: a single code, a prompt, until the session runs out or the user quits.
 // Errors of an operation are shown and the session goes on; an ended session ends it.
@@ -239,7 +270,9 @@ func (a *App) tokenShell(ctx context.Context, c *api.Client) error {
 		case fields[0] == "ls" && len(fields) == 1:
 			opErr = a.listTokens(ctx, c, false)
 		case fields[0] == "new" && len(fields) == 2:
-			opErr = a.newToken(ctx, c, fields[1])
+			opErr = a.newToken(ctx, c, fields[1], "", false)
+		case fields[0] == "new" && len(fields) == 3 && fields[2] == "qr":
+			opErr = a.newToken(ctx, c, fields[1], api.ScopeFiles, true)
 		case fields[0] == "rm" && len(fields) == 2:
 			opErr = a.rmToken(ctx, c, fields[1])
 		default:
@@ -256,8 +289,8 @@ func (a *App) tokenShell(ctx context.Context, c *api.Client) error {
 }
 
 func (a *App) tokenCommand() *cobra.Command {
-	var server, email string
-	var asJSON bool
+	var server, email, scope string
+	var asJSON, asQR bool
 	cmd := &cobra.Command{
 		Use:   "token [ls|new|rm]",
 		Short: "List, create and revoke the tokens of the host, with a code that is mailed to the address of the host",
@@ -265,7 +298,7 @@ func (a *App) tokenCommand() *cobra.Command {
 			"its mailbox.\n\nWithout a subcommand the code opens a session of 10 minutes with a prompt (ls, new <name>, rm <name>, quit): " +
 			"one code for as many operations as you need. The subcommands ls, new and rm do one operation and need a fresh code each time. " +
 			"The session is kept in memory only, never on disk.",
-		Example: fmt.Sprintf("  %[1]s token\n  %[1]s token ls\n  %[1]s token new work-laptop\n  %[1]s token rm work-laptop", a.Name),
+		Example: fmt.Sprintf("  %[1]s token\n  %[1]s token ls\n  %[1]s token new work-laptop\n  %[1]s token new phone --qr\n  %[1]s token rm work-laptop", a.Name),
 		Args:    cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
@@ -276,7 +309,7 @@ func (a *App) tokenCommand() *cobra.Command {
 	}
 	ls := &cobra.Command{
 		Use:   "ls",
-		Short: "List the tokens: name and when each was last used",
+		Short: "List the tokens: name, scope and when each was last used",
 		Args:  usageArgs(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return a.managed(cmd, server, email, func(ctx context.Context, c *api.Client) error { return a.listTokens(ctx, c, asJSON) })
@@ -284,16 +317,26 @@ func (a *App) tokenCommand() *cobra.Command {
 	}
 	ls.Flags().BoolVar(&asJSON, "json", false, "print JSON")
 	newCmd := &cobra.Command{
-		Use:   "new <name>",
-		Short: "Create a token and print it (shown only once)",
-		Args:  usageArgs(cobra.ExactArgs(1)),
+		Use:   "new <name> [--qr] [--scope full|files]",
+		Short: "Create a token and print it (shown only once), or show it as a QR code for the app",
+		Long: "Creates a token and prints it; it is shown only once.\n\n" +
+			"With --qr it prints a QR code for the linkrot app instead, and the link it holds (linkrot://add?...): the server, the token " +
+			"and its name. Such a token only handles files (scope files) unless --scope full says otherwise: a phone is lost more " +
+			"easily than a laptop, and its token should not be able to change the look of the host.",
+		Args: usageArgs(cobra.ExactArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !tokenName.MatchString(args[0]) { // before a mail is sent
 				return usageErrorf("token name %q: use 1-32 characters of a-z and -", args[0])
 			}
-			return a.managed(cmd, server, email, func(ctx context.Context, c *api.Client) error { return a.newToken(ctx, c, args[0]) })
+			scope, err := tokenScope(scope, asQR)
+			if err != nil {
+				return err
+			}
+			return a.managed(cmd, server, email, func(ctx context.Context, c *api.Client) error { return a.newToken(ctx, c, args[0], scope, asQR) })
 		},
 	}
+	newCmd.Flags().BoolVar(&asQR, "qr", false, "print a QR code with a linkrot:// link for the app (a files token unless --scope says otherwise)")
+	newCmd.Flags().StringVar(&scope, "scope", "", "what the token may do: full (everything, the default) or files (only files, the default with --qr)")
 	rm := &cobra.Command{
 		Use:   "rm <name>",
 		Short: "Revoke a token",

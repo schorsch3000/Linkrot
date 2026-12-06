@@ -1,6 +1,7 @@
 package testutil
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"sort"
@@ -21,6 +22,10 @@ type SelfService struct {
 	Mailed int
 	// Tokens are the tokens of the host by name, with their secret; the created ones are added.
 	Tokens map[string]string
+	// Scopes are the scopes of the tokens by name; a token without an entry is full.
+	Scopes map[string]string
+	// NoScopes plays a server from before scopes: it ignores the scope of a new token and names none.
+	NoScopes bool
 	// Starts counts requests for a code.
 	Starts int
 	// Expired makes the session end: the token routes answer 401.
@@ -34,6 +39,9 @@ func (s *FakeServer) selfService(w http.ResponseWriter, r *http.Request, path st
 	}
 	if ss.Tokens == nil {
 		ss.Tokens = map[string]string{}
+	}
+	if ss.Scopes == nil {
+		ss.Scopes = map[string]string{}
 	}
 	switch {
 	case path == "/api/v1/auth/start" && r.Method == http.MethodPost:
@@ -78,11 +86,15 @@ func (s *FakeServer) tokens(w http.ResponseWriter, r *http.Request, name string)
 		sort.Strings(names)
 		list := []map[string]any{}
 		for _, n := range names {
-			list = append(list, map[string]any{"name": n, "last_used_at": nil})
+			entry := map[string]any{"name": n, "last_used_at": nil}
+			if !ss.NoScopes {
+				entry["scope"] = cmp.Or(ss.Scopes[n], "full")
+			}
+			list = append(list, entry)
 		}
 		writeJSON(w, 200, map[string]any{"tokens": list})
 	case name == "" && r.Method == http.MethodPost:
-		var in struct{ Name string }
+		var in struct{ Name, Scope string }
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		if _, taken := ss.Tokens[in.Name]; taken {
 			writeError(w, 409, api.CodeDuplicate, "a token named '"+in.Name+"' already exists", nil)
@@ -90,13 +102,19 @@ func (s *FakeServer) tokens(w http.ResponseWriter, r *http.Request, name string)
 		}
 		token := "lr_made_" + in.Name
 		ss.Tokens[in.Name] = token
-		writeJSON(w, 201, map[string]any{"name": in.Name, "token": token})
+		if ss.NoScopes {
+			writeJSON(w, 201, map[string]any{"name": in.Name, "token": token})
+			return
+		}
+		ss.Scopes[in.Name] = cmp.Or(in.Scope, "full")
+		writeJSON(w, 201, map[string]any{"name": in.Name, "scope": ss.Scopes[in.Name], "token": token})
 	case name != "" && r.Method == http.MethodDelete:
 		if _, ok := ss.Tokens[name]; !ok {
 			writeError(w, 404, api.CodeNotFound, "no such token", nil)
 			return
 		}
 		delete(ss.Tokens, name)
+		delete(ss.Scopes, name)
 		w.WriteHeader(204)
 	default:
 		writeError(w, 405, "invalid_request", "method not allowed", nil)

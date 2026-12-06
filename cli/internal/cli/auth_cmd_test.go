@@ -127,7 +127,7 @@ func TestTokenCommandsNeedAFreshCodeEachTime(t *testing.T) {
 		t.Fatalf("new: code %d, out %q: %s", code, out, errs)
 	}
 	code, out, errs, _ = e.runAsking("ABCD-EFGH", append([]string{"token", "ls"}, common...)...)
-	if code != 0 || out != "old\tnever\nphone\tnever\n" {
+	if code != 0 || out != "old\tfull\tnever\nphone\tfull\tnever\n" {
 		t.Fatalf("ls: code %d, out %q: %s", code, out, errs)
 	}
 	code, _, errs, _ = e.runAsking("ABCD-EFGH", append([]string{"token", "rm", "old"}, common...)...)
@@ -210,7 +210,7 @@ func TestTokenSessionDoesSeveralOperationsWithOneCode(t *testing.T) {
 	if code != 0 {
 		t.Fatalf("code %d: %s", code, errs)
 	}
-	if want := "old\tnever\nlr_made_phone\nphone\tnever\n"; out != want {
+	if want := "old\tfull\tnever\nlr_made_phone\nphone\tfull\tnever\n"; out != want {
 		t.Errorf("stdout %q, want %q", out, want)
 	}
 	if e.server.Auth.Starts != 1 {
@@ -273,7 +273,7 @@ func TestTokenSessionReadsTheCodeAndTheCommandsFromOnePipe(t *testing.T) {
 	if code := app.Run([]string{"token", "--email", "owner@example.com"}); code != 0 {
 		t.Fatalf("code %d: %s", code, errb.String())
 	}
-	if out.String() != "lr_made_phone\nphone\tnever\n" {
+	if out.String() != "lr_made_phone\nphone\tfull\tnever\n" {
 		t.Errorf("stdout %q", out.String())
 	}
 }
@@ -285,5 +285,75 @@ func TestTokenWithStrayArgumentsIsAUsageError(t *testing.T) {
 	}
 	if e.server.Auth.Starts != 0 {
 		t.Error("a mail was asked for")
+	}
+}
+
+func TestTokenNewWithAScope(t *testing.T) {
+	e := newEnv(t)
+	e.server.Auth.Email = "owner@example.com"
+
+	code, out, errs, _ := e.runAsking("ABCD-EFGH", "token", "new", "tablet", "--scope", "files", "--email", "owner@example.com")
+
+	if code != 0 || out != "lr_made_tablet\n" || e.server.Auth.Scopes["tablet"] != "files" {
+		t.Fatalf("code %d, out %q, scopes %v: %s", code, out, e.server.Auth.Scopes, errs)
+	}
+	code, out, _, _ = e.runAsking("ABCD-EFGH", "token", "ls", "--email", "owner@example.com")
+	if code != 0 || out != "tablet\tfiles\tnever\n" {
+		t.Errorf("ls: code %d, out %q", code, out)
+	}
+	if code, _, _, _ := e.runAsking("x", "token", "new", "tablet", "--scope", "admin", "--email", "owner@example.com"); code != ExitUsage || e.server.Auth.Starts != 2 {
+		t.Errorf("a bad scope: code %d, starts %d (no mail for it)", code, e.server.Auth.Starts)
+	}
+}
+
+func TestTokenNewQRPrintsTheLinkForTheAppWithAFilesToken(t *testing.T) {
+	e := newEnv(t)
+	e.server.Auth.Email = "owner@example.com"
+
+	code, out, errs, _ := e.runAsking("ABCD-EFGH", "token", "new", "phone", "--qr", "--email", "owner@example.com", "--server", e.server.URL)
+
+	if code != 0 || e.server.Auth.Scopes["phone"] != "files" {
+		t.Fatalf("code %d, scopes %v: %s", code, e.server.Auth.Scopes, errs)
+	}
+	lines := strings.Split(strings.TrimSuffix(out, "\n"), "\n")
+	link := lines[len(lines)-1]
+	if want := pairingURL(e.server.URL, "lr_made_phone", "phone"); link != want {
+		t.Errorf("last line %q, want %q", link, want)
+	}
+	if !strings.ContainsAny(out, "█▀▄") || strings.Contains(out, "\x1b[") {
+		t.Errorf("no plain QR code (not a terminal: no colors):\n%s", out)
+	}
+	if !strings.Contains(errs, "whoever sees the code") {
+		t.Errorf("no warning on stderr: %q", errs)
+	}
+
+	if code, _, errs, _ := e.runAsking("ABCD-EFGH", "token", "new", "laptop", "--qr", "--scope", "full", "--email", "owner@example.com", "--server", e.server.URL); code != 0 || e.server.Auth.Scopes["laptop"] != "full" {
+		t.Errorf("--scope full wins over the default of --qr: code %d, scopes %v: %s", code, e.server.Auth.Scopes, errs)
+	}
+}
+
+func TestTokenNewRevokesATokenThatAnOldServerMadeFull(t *testing.T) {
+	e := newEnv(t)
+	e.server.Auth.Email = "owner@example.com"
+	e.server.Auth.NoScopes = true
+
+	code, out, errs, _ := e.runAsking("ABCD-EFGH", "token", "new", "phone", "--qr", "--email", "owner@example.com")
+
+	if code == 0 || out != "" || !strings.Contains(errs, "does not know token scopes") {
+		t.Fatalf("code %d, out %q: %s", code, out, errs)
+	}
+	if _, ok := e.server.Auth.Tokens["phone"]; ok {
+		t.Errorf("the full token was left behind")
+	}
+}
+
+func TestTokenSessionMakesAQRCode(t *testing.T) {
+	e := newEnv(t)
+	e.server.Auth.Email = "owner@example.com"
+
+	code, out, errs := e.runScript([]string{"ABCD-EFGH", "new phone qr", "quit"}, "token", "--email", "owner@example.com", "--server", e.server.URL)
+
+	if code != 0 || !strings.HasSuffix(out, pairingURL(e.server.URL, "lr_made_phone", "phone")+"\n") || e.server.Auth.Scopes["phone"] != "files" {
+		t.Fatalf("code %d, out %q, scopes %v: %s", code, out, e.server.Auth.Scopes, errs)
 	}
 }

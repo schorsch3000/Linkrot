@@ -500,19 +500,28 @@ func (c *Client) Tokens(ctx context.Context) ([]Token, error) {
 	return out.Tokens, nil
 }
 
-// CreateToken makes a token with the same rights as any other and returns it; this is the only time it is shown.
-func (c *Client) CreateToken(ctx context.Context, name string) (string, error) {
-	body, err := json.Marshal(map[string]string{"name": name})
+// CreateToken makes a token and returns it with its scope; this is the only time the token is shown. An empty scope
+// leaves it to the server (full). A server that does not know scopes answers without one, and its tokens are all full.
+func (c *Client) CreateToken(ctx context.Context, name, scope string) (token, gotScope string, err error) {
+	in := map[string]string{"name": name}
+	if scope != "" {
+		in["scope"] = scope
+	}
+	body, err := json.Marshal(in)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	var out struct {
 		Token string `json:"token"`
+		Scope string `json:"scope"`
 	}
 	if err := c.do(ctx, http.MethodPost, "/api/v1/tokens", bytes.NewReader(body), int64(len(body)), "application/json", nil, &out); err != nil {
-		return "", err
+		return "", "", err
 	}
-	return out.Token, nil
+	if out.Scope == "" {
+		out.Scope = ScopeFull
+	}
+	return out.Token, out.Scope, nil
 }
 
 // DeleteToken revokes a token.

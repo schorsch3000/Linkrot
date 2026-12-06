@@ -296,11 +296,19 @@ func TestTokenCallsUseTheSessionAndEscapeTheName(t *testing.T) {
 	}
 
 	c, seen = newRecordingServer(t, 201, `{"name":"a","token":"lr_secret"}`)
-	if token, err := c.CreateToken(context.Background(), "a"); err != nil || token != "lr_secret" {
-		t.Fatalf("%q, %v", token, err)
+	if token, scope, err := c.CreateToken(context.Background(), "a", ""); err != nil || token != "lr_secret" || scope != ScopeFull {
+		t.Fatalf("%q, %q, %v (a server without scopes makes full tokens)", token, scope, err)
 	}
 	if r := (*seen)[0]; r.method != "POST" || r.path != "/api/v1/tokens" || string(r.body) != `{"name":"a"}` {
 		t.Errorf("request %+v, body %s", r, r.body)
+	}
+
+	c, seen = newRecordingServer(t, 201, `{"name":"a","scope":"files","token":"lr_secret"}`)
+	if token, scope, err := c.CreateToken(context.Background(), "a", ScopeFiles); err != nil || token != "lr_secret" || scope != ScopeFiles {
+		t.Fatalf("%q, %q, %v", token, scope, err)
+	}
+	if r := (*seen)[0]; string(r.body) != `{"name":"a","scope":"files"}` {
+		t.Errorf("body %s", r.body)
 	}
 
 	c, seen = newRecordingServer(t, 204, ``)

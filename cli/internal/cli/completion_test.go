@@ -61,6 +61,9 @@ func TestCompleteFlagValues(t *testing.T) {
 	if got := e.completions("set", "x", "--rm-after", ""); len(got) != 5 || got[0] != "1h" {
 		t.Errorf("rm-after: %q", got)
 	}
+	if got := e.completions("token", "new", "phone", "--scope", ""); strings.Join(got, " ") != "full files" {
+		t.Errorf("scope: %q", got)
+	}
 }
 
 func flagNamesOf(completions []string) []string {

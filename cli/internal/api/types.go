@@ -173,6 +173,14 @@ type AuthSession struct {
 
 // Token is an API token as listed: its name, never the secret.
 type Token struct {
-	Name       string `json:"name"`
+	Name string `json:"name"`
+	// Scope is ScopeFull or ScopeFiles; empty from a server that does not know scopes (every token is full there).
+	Scope      string `json:"scope"`
 	LastUsedAt *int64 `json:"last_used_at"`
 }
+
+// The scopes of a token: full may do everything, files only handle files (for a phone).
+const (
+	ScopeFull  = "full"
+	ScopeFiles = "files"
+)

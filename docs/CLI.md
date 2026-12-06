@@ -160,9 +160,10 @@ seconds sends nothing.
 ### `token`
 
 ```
-token                  one code, then a prompt: ls, new <name>, rm <name>, help, quit
+token                  one code, then a prompt: ls, new <name>, new <name> qr, rm <name>, help, quit
 token ls [--json]
-token new <name>
+token new <name> [--scope full|files]
+token new <name> --qr [--scope full|files]
 token rm <name>
 ```
 
@@ -174,6 +175,18 @@ need; it also reads the commands from a pipe. Errors of one operation are shown 
 ends it, and so does the server when the 10 minutes are over (run `token` again for a new code). The subcommands `ls`,
 `new` and `rm` do one operation each and **need a fresh code every time**, which is what scripts want. The session is kept in
 memory only, never on disk. `new` prints the token on stdout, once. The owner gets a mail for every `new` and `rm`.
+`ls` shows name, scope and when the token was last used.
+
+`--scope` decides what the token may do: `full` (everything, the default) or `files` (upload, list, change and delete
+files, nothing else: not the settings, the pages or the custom files; see [SERVER.md](SERVER.md#scopes)).
+
+`new <name> --qr` is for the Android app: instead of the token it prints a QR code and below it the link the code holds,
+`linkrot://add?name=<name>&server=<url>&token=<token>`. Scan it with the app, or open the link on the phone. With `--qr`
+the token gets the scope `files` unless `--scope full` says otherwise: a phone is lost more easily than a laptop. On a
+terminal the code is drawn black on white, so it scans on a dark and on a light theme; into a pipe or a file it is drawn
+without colors, light modules as blocks. **The code is the token**: whoever sees or photographs it can use it until you
+`token rm` it. A server from before scopes would make any token a full one; `new` notices, revokes it again and fails.
+In the session, `new <name> qr` does the same.
 
 ### `custom`
 
