@@ -4,7 +4,12 @@ TOOLS := $(abspath ../.tools)
 export JAVA_HOME ?= $(if $(wildcard $(TOOLS)/jdk/bin/java),$(TOOLS)/jdk)
 export ANDROID_HOME ?= $(if $(wildcard $(TOOLS)/android-sdk),$(TOOLS)/android-sdk)
 export GRADLE_USER_HOME ?= $(if $(wildcard $(TOOLS)),$(TOOLS)/gradle-home,$(HOME)/.gradle)
+# apksigner runs the java of the PATH
+export PATH := $(if $(JAVA_HOME),$(JAVA_HOME)/bin:)$(PATH)
 GRADLE := ./gradlew --console=plain
+VERSION ?= dev
+APKSIGNER = $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*/apksigner)))
+RELEASE_APK := app/build/outputs/apk/release
 
 .PHONY: build test lint dist clean precommit filekinds install audit repro fmt
 
@@ -23,12 +28,23 @@ lint:
 	@php scripts/filekinds.php | cmp -s - $(FILEKINDS) || { echo "$(FILEKINDS) is not current: make filekinds" >&2; exit 1; }
 	$(GRADLE) lintDebug
 
-# a release APK, signed if app/keystore.properties exists (see docs/ANDROID.md)
+# The release APK in dist/: linkrot-<version>.apk, signed with the key of app/keystore.properties and verified, or
+# linkrot-<version>-unsigned.apk without one (docs/ANDROID.md, Releases).
 dist:
-	$(GRADLE) assembleRelease
+	rm -rf $(RELEASE_APK) dist
+	$(GRADLE) assembleRelease -PlinkrotVersion=$(VERSION)
+	mkdir -p dist
+	@if [ -f $(RELEASE_APK)/app-release.apk ]; then \
+		cp $(RELEASE_APK)/app-release.apk dist/linkrot-$(VERSION).apk && \
+		$(APKSIGNER) verify --print-certs dist/linkrot-$(VERSION).apk; \
+	else \
+		cp $(RELEASE_APK)/app-release-unsigned.apk dist/linkrot-$(VERSION)-unsigned.apk; \
+		echo "android: no app/keystore.properties, dist/linkrot-$(VERSION)-unsigned.apk cannot be installed" >&2; \
+	fi
 
 clean:
 	$(GRADLE) clean
+	rm -rf dist
 
 precommit: lint test
 

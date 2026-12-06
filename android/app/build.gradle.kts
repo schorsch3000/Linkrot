@@ -6,6 +6,16 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// The version of the release tag (make dist VERSION=1.2.3, or 1.2.3-rc1); a local build is 0.0.0-dev. The version code
+// grows with every release: 1.2.3 is 1020399, its pre-release 1.2.3-rc2 is 1020302, so the release replaces it.
+val linkrotVersion = (findProperty("linkrotVersion") as String?)?.takeIf { it != "dev" } ?: "0.0.0-dev"
+val linkrotVersionCode = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:-\\D*(\\d*).*)?$").matchEntire(linkrotVersion)?.let { m ->
+    val (major, minor, patch) = m.groupValues.drop(1).take(3).map { it.toInt() }
+    require(major < 2000 && minor < 100 && patch < 100) { "version $linkrotVersion is out of the range of a version code" }
+    val pre = if (m.groups[4] == null) 99 else (m.groupValues[4].toIntOrNull() ?: 0).coerceAtMost(98)
+    if (linkrotVersion.endsWith("-dev")) 1 else major * 1_000_000 + minor * 10_000 + patch * 100 + pre
+} ?: error("version $linkrotVersion is not MAJOR.MINOR.PATCH[-suffix]")
+
 android {
     namespace = "io.github.schorsch3000.linkrot"
     compileSdk {
@@ -16,8 +26,8 @@ android {
         applicationId = "io.github.schorsch3000.linkrot"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = linkrotVersionCode
+        versionName = linkrotVersion
     }
 
     // a release is signed with the key named in app/keystore.properties (storeFile, storePassword, keyAlias, keyPassword),

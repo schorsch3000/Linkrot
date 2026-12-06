@@ -142,6 +142,8 @@ is green). The builds run next to it, the CLI platforms in parallel, and the rel
   shown by `--version`.
 - `linkrot-shared-<version>.zip`: the server for shared hosting, the contents of a document root with `linkrot-app/`
   (the code, `vendor/` included) and `setup.php` ([SHARED-HOSTING.md](SHARED-HOSTING.md))
+- `linkrot-<version>.apk`: the Android app, signed with the release key from the repository secrets; without them the
+  release fails ([ANDROID.md](ANDROID.md#releases))
 - the container image `ghcr.io/<owner>/linkrot:<version>`, for a release that is no pre-release also `MAJOR.MINOR`,
   `MAJOR` and `latest` (`image.yml`, after the release job; amd64 and arm64, with an attestation in the registry)
 - `SHA256SUMS` for all of them, and a signed build provenance attestation for every file (`actions/attest-build-provenance`,

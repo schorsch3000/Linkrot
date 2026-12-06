@@ -7,3 +7,4 @@ local.properties
 app/keystore.properties
 *.jks
 *.keystore
+dist/

@@ -23,6 +23,13 @@ files until you revoke the token, but cannot change the look of the host. If the
 **The QR code is the token.** Do not show it to a camera other than the phone's. Revoke a lost phone with
 `lr token rm phone`; Disconnect in the app only forgets the token, it keeps working on the server until it is revoked.
 
+## Installing
+
+Every release has `linkrot-<version>.apk`. Download it on the phone and open it; Android asks once to allow installing
+from the browser (or the file manager). Updates are installed the same way, over the old version: they are signed with
+the same key. Check a download with `SHA256SUMS` and `gh attestation verify linkrot-<version>.apk --repo
+schorsch3000/Linkrot`, like the other files ([DEPLOYMENT.md](DEPLOYMENT.md#verifying-a-release)).
+
 ## Using it
 
 - **Share** a file, several files, a photo or a text to linkrot from any app. A dialog over that app takes the name (of one
@@ -55,21 +62,53 @@ files until you revoke the token, but cannot change the look of the host. If the
 make -C android build      # app/build/outputs/apk/debug/app-debug.apk
 make -C android test       # unit tests, the uploader against the real server (php), screenshots
 make -C android lint       # Android lint, and that the file kinds are current
-make -C android dist       # the release APK, minified; signed if app/keystore.properties exists
+make -C android dist       # dist/linkrot-<VERSION>.apk, minified and signed (see Releases)
 ```
 
 It needs a JDK (17 or newer) and the Android SDK, through `JAVA_HOME` and `ANDROID_HOME`, or in `.tools/jdk` and
 `.tools/android-sdk` of the repository (which the dev container keeps). Gradle comes with the wrapper; its cache goes to
 `.tools/gradle-home` when `.tools/` exists. The root Makefile includes the app only where the SDK is found.
 
-`app/keystore.properties` (not in git) names the release key:
+## Releases
+
+The release workflow builds `linkrot-<version>.apk` from the tag (`v1.2.3` gives the version name `1.2.3` and the
+version code `1020399`; a pre-release `v1.2.3-rc2` gets `1020302`, so the release replaces it on the phone), signs it,
+checks the signature with `apksigner` and attaches it to the release.
+
+Android installs an update only if it is signed with the same key as the installed app. So there is **one key for all
+releases, for good**: losing it means that every phone has to uninstall the app (and connect again) to get the next
+version. Make it once and keep the `.jks` and its passwords somewhere safe, outside the repository:
 
 ```
-storeFile=/path/to/release.jks
+keytool -genkeypair -keystore linkrot-release.jks -alias linkrot -keyalg RSA -keysize 4096 -validity 36500 \
+  -dname "CN=linkrot"
+```
+
+Then give the workflow four repository secrets (Settings, Secrets and variables, Actions), for example with `gh`:
+
+```
+base64 -w0 linkrot-release.jks | gh secret set ANDROID_KEYSTORE
+gh secret set ANDROID_KEYSTORE_PASSWORD     # the store password
+gh secret set ANDROID_KEY_ALIAS --body linkrot
+gh secret set ANDROID_KEY_PASSWORD          # the key password (keytool asks for none: the store password)
+```
+
+Without them the release fails before anything is published, instead of attaching an APK that cannot be installed. The
+passwords go into a properties file on the runner: avoid backslashes in them.
+
+Locally, `app/keystore.properties` (not in git) names the key, and `make -C android dist VERSION=1.2.3` signs with it;
+without it the APK is `dist/linkrot-<version>-unsigned.apk`, good for nothing but a look at its size:
+
+```
+storeFile=/path/to/linkrot-release.jks
 storePassword=...
 keyAlias=linkrot
 keyPassword=...
 ```
+
+CI builds the release APK unsigned on every push, so a broken release build shows up before a tag.
+
+## Development notes
 
 The screenshot tests (Robolectric and Roborazzi) render the screens on the JVM in light and dark into
 `app/build/outputs/roborazzi/`, to compare them with the web pages. The icons of the file kinds are generated from

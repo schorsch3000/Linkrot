@@ -45,7 +45,10 @@ class RealServerTest {
         fun startServer() {
             val server = File("../../server").canonicalFile
             val hasPhp = runCatching { ProcessBuilder("php", "-v").start().waitFor() == 0 }.getOrDefault(false)
-            assumeTrue("php and an installed server are needed", hasPhp && File(server, "app/vendor/autoload.php").isFile)
+            val ready = hasPhp && File(server, "app/vendor/autoload.php").isFile
+            // CI sets LINKROT_E2E_REQUIRED: there a missing prerequisite is a failure, not a skip
+            check(ready || System.getenv("LINKROT_E2E_REQUIRED") == null) { "php and an installed server (make -C server install) are needed" }
+            assumeTrue("php and an installed server are needed", ready)
             dir = Files.createTempDirectory("linkrot-e2e").toFile()
             val data = File(dir, "127.0.0.1").apply { File(this, "files").mkdirs() }
             File(dir, "global-config.php").writeText("<?php return ['hosts' => ['127.0.0.1']];\n")

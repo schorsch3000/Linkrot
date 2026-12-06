@@ -79,6 +79,41 @@ jobs:
       - name: All release platforms build, and the archives are reproducible
         run: make -C cli repro
 
+  android:
+    name: Android app (lint, unit tests against the real server, release build)
+    runs-on: ubuntu-latest
+    env:
+      LINKROT_E2E_REQUIRED: "1" # the uploader test against the real server must not be skipped
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # the file kinds are generated from the server, and the uploader is tested against it
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite, sqlite3, mbstring, ctype
+          tools: composer:v2
+          coverage: none
+      - run: make -C server install
+
+      - name: Gradle cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml', 'android/**/*.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+
+      # the runner has the Android SDK (ANDROID_HOME); Gradle adds the platform the app needs
+      - name: Lint and tests
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        run: make -C android precommit
+      - name: The release build (unsigned here)
+        env:
+          JAVA_HOME: ${{ env.JAVA_HOME_21_X64 }}
+        run: make -C android dist
+
   e2e:
     name: End-to-end (CLI against the real server, behind nginx)
     runs-on: ubuntu-latest

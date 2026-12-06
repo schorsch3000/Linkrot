@@ -1,7 +1,8 @@
 # Deployment
 
 Releases are published on GitHub (see [DEVELOPMENT.md](DEVELOPMENT.md#continuous-integration-and-releases)). Every release
-has the server tarball, CLI archives for all usual platforms and a `SHA256SUMS` file.
+has the server tarball, CLI archives for all usual platforms, the Android app (`linkrot-<version>.apk`, see
+[ANDROID.md](ANDROID.md)) and a `SHA256SUMS` file.
 
 ## Server
 
