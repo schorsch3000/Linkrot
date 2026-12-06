@@ -139,6 +139,7 @@ All times are UTC unix seconds.
 | `name` | unique, `^[a-z-]+$`, max 32 characters; usually the device name |
 | `hash` | sha256 of the token; the token itself is never stored |
 | `created_at`, `last_used_at` | `last_used_at` is updated at most once per hour to avoid a write per request |
+| `scope` | `full` (everything an API token can do) or `files` (see [Scopes](#scopes)) |
 
 `meta`: key/value, holds the settings of the host (`setting.<name>` with `1` or `0`, one row per setting that was ever
 changed, see [Appearance](#appearance)), `last_cleanup` (the last run that finished, drives the interval), `last_cleanup_ok` (the last run
@@ -373,14 +374,26 @@ away, because the sha256 is unique.
   token up by hash, so there is nothing to compare in a timing-sensitive way.
 - `last_used_at` is bumped at most once per hour.
 
+### Scopes
+
+Every token has a scope. `full` may use every API route. `files` is for devices that get lost more easily than a laptop,
+a phone above all: it may upload, list, change and delete files and ask `/health` and `/limits`, and nothing else. The
+settings, the custom files, the pages and `POST /cleanup` answer it `403 forbidden_scope`. Whoever finds the phone can
+delete your files until you revoke its token, but cannot change what your host looks like. A `403` for the scope does
+not count as a failed attempt for the rate limit: the token is valid, it is no guess.
+
+Tokens that existed before scopes keep `full`; so does every token that is created without a scope.
+
 ### `lr-auth`
 
 PHP CLI script (`server/app/bin/lr-auth`), run as the web user:
 
 ```
-lr-auth get <name>   create a token for <name>, print it once to stdout (names are unique, ^[a-z-]+$)
+lr-auth get <name> [--scope full|files]
+                     create a token for <name>, print it once to stdout (names are unique, ^[a-z-]+$);
+                     the scope is full unless said otherwise
 lr-auth del <name>   delete the token of <name>; it can no longer be used
-lr-auth ls           list tokens: name and last used date only
+lr-auth ls           list tokens: name, scope and last used date only
 ```
 
 Only a hash of a token is stored, so the raw token cannot be shown again and `del` takes the name.
@@ -402,7 +415,7 @@ answers stay the same, and nothing is sent. Mail goes out through PHP's `mail()`
    and revoke tokens under `/api/v1/tokens`, and nothing else; an API token cannot manage tokens, and a session cannot
    touch files. A new session needs a new code.
 
-Created tokens are ordinary tokens, with the same rights as one from `lr-auth`. Every create and revoke is mailed to the
+Created tokens are ordinary tokens, with the same rights as one from `lr-auth`, in the scope that was asked for. Every create and revoke is mailed to the
 owner. A host holds at most 50 tokens.
 
 Limits: per client address, the same limiter as for failed logins (own counters), counting every `start` and every wrong

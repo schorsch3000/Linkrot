@@ -214,6 +214,25 @@ final class SelfServiceTokensTest extends AppTestCase
         self::assertSame(404, $this->manage($session, 'DELETE', '/api/v1/tokens/laptop')->status);
     }
 
+    public function testATokenCanBeLimitedToFiles(): void
+    {
+        $session = $this->login();
+
+        $response = $this->manage($session, 'POST', '/api/v1/tokens', ['name' => 'phone', 'scope' => 'files']);
+        self::assertSame(201, $response->status);
+        self::assertSame('files', $this->json($response)['scope']);
+        $response = $this->manage($session, 'POST', '/api/v1/tokens', ['name' => 'laptop']);
+        self::assertSame('full', $this->json($response)['scope'], 'without a scope it is a full token, as before');
+        self::assertSame(
+            [['name' => 'laptop', 'scope' => 'full', 'last_used_at' => null], ['name' => 'phone', 'scope' => 'files', 'last_used_at' => null], ['name' => 'test', 'scope' => 'full', 'last_used_at' => null]],
+            $this->json($this->manage($session, 'GET', '/api/v1/tokens'))['tokens'],
+        );
+        foreach (['admin', 7, null, ['files']] as $bad) {
+            self::assertSame(400, $this->manage($session, 'POST', '/api/v1/tokens', ['name' => 'tablet', 'scope' => $bad])->status);
+        }
+        self::assertFalse(new TokenStore($this->app->db())->exists('tablet'));
+    }
+
     public function testEveryChangeIsMailedToTheOwner(): void
     {
         $session = $this->login();

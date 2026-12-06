@@ -21,4 +21,9 @@ final readonly class Authenticator
 
         return $this->tokens->authenticate($m[1]);
     }
+
+    public function scopeOf(string $name): ?Scope
+    {
+        return $this->tokens->scopeOf($name);
+    }
 }

@@ -11,6 +11,7 @@ use Linkrot\Api\DownloadController;
 use Linkrot\Api\FileController;
 use Linkrot\Api\HealthController;
 use Linkrot\Api\HomeController;
+use Linkrot\Api\LimitsController;
 use Linkrot\Api\PageController;
 use Linkrot\Api\PagesController;
 use Linkrot\Api\SettingsController;
@@ -22,6 +23,7 @@ use Linkrot\Auth\BearerVerifier;
 use Linkrot\Auth\ChallengeStore;
 use Linkrot\Auth\Guard;
 use Linkrot\Auth\RateLimiter;
+use Linkrot\Auth\Scope;
 use Linkrot\Auth\SessionStore;
 use Linkrot\Auth\SqliteRateLimiter;
 use Linkrot\Auth\TokenStore;
@@ -75,21 +77,31 @@ final class App
 
         $this->router->add('GET', '/api/v1/health', $this->authed(
             fn(Request $request, array $params): Response => new HealthController($this->config, $this->db(), $store, $this->cleanup(), $this->dataDir, $this->clock)->check(),
+            needs: Scope::Files,
+        ));
+        $this->router->add('GET', '/api/v1/limits', $this->authed(
+            fn(Request $request, array $params): Response => new LimitsController($this->config, new Authenticator(new TokenStore($this->db())))->show($request),
+            needs: Scope::Files,
         ));
         $this->router->add('POST', '/api/v1/files', $this->authed(
             static fn(Request $request, array $params): Response => $upload()->create($request),
+            needs: Scope::Files,
         ));
         $this->router->add('GET', '/api/v1/files', $this->authed(
             static fn(Request $request, array $params): Response => $files()->list(),
+            needs: Scope::Files,
         ));
         $this->router->add('GET', '/api/v1/files/{id}', $this->authed(
             static fn(Request $request, array $params): Response => $upload()->show($request, $params['id']),
+            needs: Scope::Files,
         ));
         $this->router->add('PATCH', '/api/v1/files/{id}', $this->authed(
             static fn(Request $request, array $params): Response => $files()->update($request, $params['id']),
+            needs: Scope::Files,
         ));
         $this->router->add('DELETE', '/api/v1/files/{id}', $this->authed(
             static fn(Request $request, array $params): Response => $files()->delete($params['id']),
+            needs: Scope::Files,
         ));
         $settings = fn(): SettingsStore => new SettingsStore($this->db());
         $this->router->add('GET', '/api/v1/settings', $this->authed(
@@ -146,9 +158,11 @@ final class App
         $this->registerSelfService();
         $this->router->add('POST', '/api/v1/files/{id}/seal', $this->authed(
             static fn(Request $request, array $params): Response => $upload()->seal($request, $params['id']),
+            needs: Scope::Files,
         ));
         $this->router->add('PATCH', '/api/v1/files/{id}/content', $this->authed(
             static fn(Request $request, array $params): Response => $upload()->chunk($request, $params['id']),
+            needs: Scope::Files,
         ));
     }
 
@@ -184,15 +198,17 @@ final class App
     /**
      * @param callable(Request, array<string, string>): Response $handler
      * @param (Closure(): BearerVerifier)|null $verifier which tokens open the route: API tokens unless said otherwise
+     * @param Scope $needs the scope a token needs for the route: everything unless it is about files
      *
      * @return Closure(Request, array<string, string>): Response
      */
-    private function authed(callable $handler, ?Closure $verifier = null): Closure
+    private function authed(callable $handler, ?Closure $verifier = null, Scope $needs = Scope::Full): Closure
     {
-        return function (Request $request, array $params) use ($handler, $verifier): Response {
+        return function (Request $request, array $params) use ($handler, $verifier, $needs): Response {
             $guard = new Guard(
                 new Authenticator($verifier instanceof \Closure ? $verifier() : new TokenStore($this->db())),
                 $this->limiter ??= $this->newLimiter($this->host),
+                $needs,
             );
 
             return $guard->check($request) ?? $handler($request, $params);

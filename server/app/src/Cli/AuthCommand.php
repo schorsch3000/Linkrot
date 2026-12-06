@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Linkrot\Cli;
 
 use InvalidArgumentException;
+use Linkrot\Auth\Scope;
 use Linkrot\Auth\TokenStore;
 
 /** Implementation of the `lr-auth` command line tool. */
@@ -26,17 +27,18 @@ final readonly class AuthCommand
         $command = $args[0] ?? '';
 
         return match (true) {
-            $command === 'get' && count($args) === 2 => $this->get($args[1]),
+            $command === 'get' && count($args) === 2 => $this->get($args[1], Scope::Full),
+            $command === 'get' && count($args) === 4 && $args[2] === '--scope' && Scope::tryFrom($args[3]) !== null => $this->get($args[1], Scope::from($args[3])),
             $command === 'del' && count($args) === 2 => $this->del($args[1]),
             $command === 'ls' && count($args) === 1 => $this->ls(),
             default => $this->usage(),
         };
     }
 
-    private function get(string $name): int
+    private function get(string $name, Scope $scope): int
     {
         try {
-            $token = $this->tokens->create($name);
+            $token = $this->tokens->create($name, scope: $scope);
         } catch (InvalidArgumentException $e) {
             fwrite($this->err, 'lr-auth: ' . $e->getMessage() . "\n");
 
@@ -62,7 +64,7 @@ final readonly class AuthCommand
     {
         foreach ($this->tokens->list() as $token) {
             $used = $token['last_used_at'] === null ? 'never' : gmdate('Y-m-d H:i:s', $token['last_used_at']) . ' UTC';
-            fwrite($this->out, $token['name'] . "\t" . $used . "\n");
+            fwrite($this->out, $token['name'] . "\t" . $token['scope'] . "\t" . $used . "\n");
         }
 
         return self::OK;
@@ -71,9 +73,11 @@ final readonly class AuthCommand
     private function usage(): int
     {
         fwrite($this->err, <<<'TXT'
-            usage: lr-auth get <name>   create a token for <name> and print it (shown only once)
+            usage: lr-auth get <name> [--scope full|files]
+                                        create a token for <name> and print it (shown only once);
+                                        'files' only handles files (for a phone), 'full' is the default
                    lr-auth del <name>   delete the token of <name>
-                   lr-auth ls           list tokens (name, last used)
+                   lr-auth ls           list tokens (name, scope, last used)
 
             TXT);
 

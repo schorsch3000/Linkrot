@@ -1,7 +1,9 @@
 # HTTP API
 
 Base path `/api/v1`. All endpoints need `Authorization: Bearer <token>` except the public download URLs at the
-end of this document. Request and response bodies are JSON unless stated otherwise. Times are UTC unix seconds.
+end of this document. A token with the scope `files` opens only the routes of files, `/health` and `/limits`; the others
+answer it `403 forbidden_scope` (see [SERVER.md](SERVER.md#scopes)).
+Request and response bodies are JSON unless stated otherwise. Times are UTC unix seconds.
 Durations are strings like `1h`, `2d`, `3w`, `4m`, `5y` (see [SERVER.md](SERVER.md#durations)).
 
 ## File object
@@ -187,6 +189,23 @@ last successful cleanup older than twice `cleanup_interval` or never, a cleanup 
 remove). While the database schema is not the one of this release (`app/install.sh` has not run) every endpoint,
 this one included, answers `503 schema_outdated`.
 
+### `GET /limits` - what a client may choose
+
+Needs a token of any scope. Answers what the host allows, so that a client can offer it instead of guessing:
+
+```json
+{
+  "rm_after": { "default": "1w", "default_seconds": 604800, "max": "1y", "max_seconds": 31536000 },
+  "uses": { "default": null },
+  "max_file_size": null,
+  "quota": 10737418240,
+  "chunk_size": 33554432,
+  "token": { "name": "phone", "scope": "files" }
+}
+```
+
+`null` means no limit (`uses.default`: unlimited downloads). `token` is the token of the request.
+
 ### `GET /settings`, `PATCH /settings` - the look of the public pages
 
 Both need a token. The settings belong to the host, are all booleans and are all `true` by default. `GET` answers
@@ -314,10 +333,11 @@ seconds; if the address is the one configured for the host, a code was mailed. `
 
 #### `GET /tokens`, `POST /tokens`, `DELETE /tokens/{name}`
 
-Need a session. `GET` answers `{ "tokens": [ { "name": "laptop", "last_used_at": 1700000000 | null } ] }`. `POST` takes
-`{ "name": "laptop" }` (`a-z` and `-`, at most 32) and answers `201` `{ "name": "laptop", "token": "lr_..." }`, the only
-time the token is shown. `400 invalid_request` for a bad name, `409 duplicate` for a taken one, `409 limit_reached` at 50
-tokens. `DELETE` answers `204`, or `404 not_found`. A mail to the owner follows every `POST` and `DELETE`.
+Need a session. `GET` answers `{ "tokens": [ { "name": "laptop", "scope": "full", "last_used_at": 1700000000 | null } ] }`.
+`POST` takes `{ "name": "laptop", "scope": "files" }` (`a-z` and `-`, at most 32; `scope` is optional, `full` or `files`,
+default `full`, see [SERVER.md](SERVER.md#scopes)) and answers `201` `{ "name": "laptop", "scope": "files", "token":
+"lr_..." }`, the only time the token is shown. `400 invalid_request` for a bad name or scope, `409 duplicate` for a taken
+one, `409 limit_reached` at 50 tokens. `DELETE` answers `204`, or `404 not_found`. A mail to the owner follows every `POST` and `DELETE`.
 
 ## Public download URLs
 
@@ -346,6 +366,7 @@ the continuation of the last download of an exhausted file, see [SERVER.md](SERV
 | --- | --- |
 | 400 | `invalid_request` |
 | 401 | `unauthorized`, `invalid_code` |
+| 403 | `forbidden_scope` (the token is valid, its scope does not allow the route) |
 | 404 | `not_found` |
 | 409 | `duplicate`, `offset_mismatch`, `locked`, `limit_reached` |
 | 413 | `too_large` |

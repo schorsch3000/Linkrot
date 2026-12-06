@@ -9,7 +9,7 @@ use PDO;
 /** SQLite connection and schema management. */
 final class Database
 {
-    public const int SCHEMA_VERSION = 5;
+    public const int SCHEMA_VERSION = 6;
 
     private const array MIGRATIONS = [
         1 => <<<'SQL'
@@ -83,6 +83,20 @@ final class Database
                 created_at INTEGER NOT NULL,
                 expires_at INTEGER NOT NULL
             ) STRICT;
+            SQL,
+        // Token scopes: a 'files' token (a phone) may handle files, not the look of the host. A rebuild rather than ADD COLUMN,
+        // so that running it twice does no harm; the tokens that exist keep everything they could do.
+        6 => <<<'SQL'
+            CREATE TABLE tokens_new (
+                name         TEXT PRIMARY KEY,
+                hash         TEXT NOT NULL UNIQUE,
+                created_at   INTEGER NOT NULL,
+                last_used_at INTEGER,
+                scope        TEXT NOT NULL DEFAULT 'full' CHECK (scope IN ('full', 'files'))
+            ) STRICT;
+            INSERT INTO tokens_new (name, hash, created_at, last_used_at) SELECT name, hash, created_at, last_used_at FROM tokens;
+            DROP TABLE tokens;
+            ALTER TABLE tokens_new RENAME TO tokens;
             SQL,
     ];
 

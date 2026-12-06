@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Linkrot\Api;
 
 use InvalidArgumentException;
+use Linkrot\Auth\Scope;
 use Linkrot\Auth\TokenStore;
 use Linkrot\Http\Request;
 use Linkrot\Http\Response;
@@ -25,12 +26,20 @@ final readonly class TokensController
         return Response::json(['tokens' => $this->tokens->list()]);
     }
 
-    /** POST /api/v1/tokens: {"name": "laptop"}, answers with the token, the only time it is shown */
+    /** POST /api/v1/tokens: {"name": "laptop", "scope": "full"}, answers with the token, the only time it is shown */
     public function create(Request $request): Response
     {
-        $name = $request->jsonBody()['name'] ?? null;
+        $body = $request->jsonBody();
+        $name = $body['name'] ?? null;
         if (!is_string($name)) {
             return Response::error(400, 'invalid_request', 'name is required');
+        }
+        $scope = Scope::Full;
+        if (is_array($body) && array_key_exists('scope', $body)) {
+            $scope = is_string($body['scope']) ? Scope::tryFrom($body['scope']) : null;
+        }
+        if ($scope === null) {
+            return Response::error(400, 'invalid_request', "scope is 'full' or 'files'");
         }
         if ($this->tokens->count() >= self::MAX_TOKENS) {
             return Response::error(409, 'limit_reached', 'this host has ' . self::MAX_TOKENS . ' tokens, revoke one first');
@@ -39,13 +48,13 @@ final readonly class TokensController
             return Response::error(409, 'duplicate', "a token named '$name' already exists");
         }
         try {
-            $token = $this->tokens->create($name);
+            $token = $this->tokens->create($name, scope: $scope);
         } catch (InvalidArgumentException $e) {
             return Response::error(400, 'invalid_request', $e->getMessage());
         }
-        $this->notify("token '$name' was created", $request);
+        $this->notify("token '$name' was created (scope {$scope->value})", $request);
 
-        return Response::json(['name' => $name, 'token' => $token], 201);
+        return Response::json(['name' => $name, 'scope' => $scope->value, 'token' => $token], 201);
     }
 
     /** DELETE /api/v1/tokens/{name} */

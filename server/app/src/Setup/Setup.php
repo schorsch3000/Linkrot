@@ -6,6 +6,7 @@ namespace Linkrot\Setup;
 
 use Closure;
 use InvalidArgumentException;
+use Linkrot\Auth\Scope;
 use Linkrot\Auth\TokenStore;
 use Linkrot\Cli\HostConfigFile;
 use Linkrot\Cli\HostsCommand;
@@ -111,7 +112,7 @@ final readonly class Setup
             'apply' => $this->apply(is_array($input['results'] ?? null) ? $input['results'] : []),
             'add_host' => $this->addHost($this->string($input, 'host'), $this->string($input, 'email')),
             'rewrite' => $this->rewrite($this->string($input, 'host')),
-            'token_new' => $this->tokenNew($this->string($input, 'host'), $this->string($input, 'name')),
+            'token_new' => $this->tokenNew($this->string($input, 'host'), $this->string($input, 'name'), $this->string($input, 'scope')),
             'token_del' => $this->tokenDel($this->string($input, 'host'), $this->string($input, 'name')),
             'migrate' => $this->migrate(),
             'cache_clear' => $this->cacheClear(),
@@ -400,9 +401,13 @@ final readonly class Setup
         return $this->json(['ok' => $ok, 'message' => trim($output)]);
     }
 
-    private function tokenNew(string $host, string $name): Response
+    private function tokenNew(string $host, string $name, string $scope): Response
     {
         $host = $this->host($host);
+        $scope = $scope === '' ? Scope::Full : Scope::tryFrom($scope);
+        if ($scope === null) {
+            return $this->json(['ok' => false, 'error' => "the scope of a token is 'full' or 'files'"], 400);
+        }
         if (!TokenStore::isValidName($name)) {
             return $this->json(['ok' => false, 'error' => 'a token name is 1-64 letters, digits, dots, dashes or underscores'], 400);
         }
@@ -410,9 +415,9 @@ final readonly class Setup
         if ($store->exists($name)) {
             return $this->json(['ok' => false, 'error' => "there is a token named $name already"], 409);
         }
-        $token = $store->create($name, ($this->clock)());
+        $token = $store->create($name, ($this->clock)(), $scope);
 
-        return $this->json(['ok' => true, 'token' => $token, 'message' => "The token for $name, shown only once. On the device:\n\nlr config --server https://$host --token $token"]);
+        return $this->json(['ok' => true, 'token' => $token, 'message' => "The token for $name ($scope->value), shown only once. On the device:\n\nlr config --server https://$host --token $token"]);
     }
 
     private function tokenDel(string $host, string $name): Response
@@ -588,14 +593,14 @@ final readonly class Setup
             $tokens = '';
             try {
                 foreach (new TokenStore(Database::openCurrent("$data/$host/linkrot.sqlite"))->list() as $token) {
-                    $tokens .= '<li>' . $this->h($token['name']) . ' <button data-action="token_del" data-host="' . $this->h($host) . '" data-name="' . $this->h($token['name']) . '">remove</button></li>';
+                    $tokens .= '<li>' . $this->h($token['name']) . ($token['scope'] === Scope::Files->value ? ' (only files)' : '') . ' <button data-action="token_del" data-host="' . $this->h($host) . '" data-name="' . $this->h($token['name']) . '">remove</button></li>';
                 }
             } catch (Throwable $e) {
                 $tokens = '<li class="error">' . $this->h($e->getMessage()) . ' (migrate below)</li>';
             }
             $hosts .= '<div class="host"><h3>' . $this->h($host) . '</h3><ul>' . ($tokens === '' ? '<li>no token yet</li>' : $tokens) . '</ul>'
                 . '<form data-action="token_new" data-reload="0"><input type="hidden" name="host" value="' . $this->h($host) . '">'
-                . '<label>New token for <input name="name" value="my-device" required size="16"></label> <button>Create</button></form>'
+                . '<label>New token for <input name="name" value="my-device" required size="16"></label> <select name="scope" aria-label="what the token may do"><option value="full">that may do everything</option><option value="files">only for files (a phone)</option></select> <button>Create</button></form>'
                 . '<form data-action="rewrite"><input type="hidden" name="host" value="' . $this->h($host) . '"><button>Rewrite config.php</button></form></div>';
         }
         $suggest = $this->h(Tenants::normalize((string) $request->header('host')) ?? '');

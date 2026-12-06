@@ -43,6 +43,12 @@ final readonly class SessionStore implements BearerVerifier
         return $select->fetchColumn() === false ? null : 'session';
     }
 
+    /** A session only opens the token routes, which ask for nothing more. */
+    public function scopeOf(string $name): Scope
+    {
+        return Scope::Full;
+    }
+
     private function now(): int
     {
         return $this->clock instanceof \Closure ? ($this->clock)() : time();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Linkrot\Tests;
 
+use Linkrot\Auth\Scope;
 use Linkrot\Auth\TokenStore;
 use Linkrot\Cli\AuthCommand;
 use Linkrot\Database;
@@ -47,6 +48,17 @@ final class AuthCommandTest extends TestCase
         self::assertStringEndsWith("\n", $out);
     }
 
+    public function testGetWithAScope(): void
+    {
+        [$code, $out] = $this->exec(['get', 'phone', '--scope', 'files']);
+
+        self::assertSame(0, $code);
+        self::assertSame(Scope::Files, $this->store->scopeOf((string) $this->store->authenticate(trim($out))));
+        self::assertSame(2, $this->exec(['get', 'tablet', '--scope', 'admin'])[0], 'an unknown scope is a usage error');
+        self::assertSame(2, $this->exec(['get', 'tablet', '--scope'])[0]);
+        self::assertFalse($this->store->exists('tablet'));
+    }
+
     public function testGetDuplicateFails(): void
     {
         $this->exec(['get', 'laptop']);
@@ -66,16 +78,16 @@ final class AuthCommandTest extends TestCase
         self::assertSame(1, $this->exec(['del', 'laptop'])[0]);
     }
 
-    public function testLsShowsNameAndLastUsedOnly(): void
+    public function testLsShowsNameScopeAndLastUsedOnly(): void
     {
         [, $token] = $this->exec(['get', 'laptop']);
-        $this->exec(['get', 'phone']);
+        $this->exec(['get', 'phone', '--scope', 'files']);
         $this->store->authenticate(trim($token), 86400);
 
         [$code, $out] = $this->exec(['ls']);
 
         self::assertSame(0, $code);
-        self::assertSame("laptop\t1970-01-02 00:00:00 UTC\nphone\tnever\n", $out);
+        self::assertSame("laptop\tfull\t1970-01-02 00:00:00 UTC\nphone\tfiles\tnever\n", $out);
         self::assertStringNotContainsString('lr_', $out);
     }
 

@@ -105,8 +105,12 @@ menu_token_new() {
 	pick_host || return 0
 	ask "name of the device (e.g. my-laptop): "
 	[ -n "$answer" ] || return 0
-	echo "The token for $answer on $host, shown only once:"
-	LINKROT_HOST="$host" "$bin/lr-auth" get "$answer" || return
+	name="$answer"
+	ask "only files, nothing else, e.g. for a phone? [y/N] "
+	scope=full
+	case "$answer" in [yY]*) scope=files ;; esac
+	echo "The token for $name on $host ($scope), shown only once:"
+	LINKROT_HOST="$host" "$bin/lr-auth" get "$name" --scope "$scope" || return
 	echo "On the device: lr config --server https://$host --token"
 }
 

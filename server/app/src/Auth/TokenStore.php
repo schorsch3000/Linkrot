@@ -37,14 +37,14 @@ final readonly class TokenStore implements BearerVerifier
      *
      * @throws InvalidArgumentException on invalid or already used name
      */
-    public function create(string $name, ?int $now = null): string
+    public function create(string $name, ?int $now = null, Scope $scope = Scope::Full): string
     {
         if (!self::isValidName($name)) {
             throw new InvalidArgumentException('invalid name: use 1-' . self::MAX_NAME_LENGTH . ' characters of a-z and -');
         }
         $token = self::PREFIX . rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $insert = $this->pdo->prepare('INSERT OR IGNORE INTO tokens (name, hash, created_at) VALUES (?, ?, ?)');
-        $insert->execute([$name, self::hash($token), $now ?? time()]);
+        $insert = $this->pdo->prepare('INSERT OR IGNORE INTO tokens (name, hash, created_at, scope) VALUES (?, ?, ?, ?)');
+        $insert->execute([$name, self::hash($token), $now ?? time(), $scope->value]);
         if ($insert->rowCount() !== 1) {
             throw new InvalidArgumentException("a token named '$name' already exists");
         }
@@ -73,19 +73,29 @@ final readonly class TokenStore implements BearerVerifier
         return $delete->rowCount() === 1;
     }
 
-    /** @return list<array{name: string, last_used_at: int|null}> */
+    /** @return list<array{name: string, scope: string, last_used_at: int|null}> */
     public function list(): array
     {
-        $rows = Database::query($this->pdo, 'SELECT name, last_used_at FROM tokens ORDER BY name')->fetchAll();
+        $rows = Database::query($this->pdo, 'SELECT name, scope, last_used_at FROM tokens ORDER BY name')->fetchAll();
         $result = [];
         foreach ($rows as $row) {
             $result[] = [
                 'name' => (string) $row['name'],
+                'scope' => (string) $row['scope'],
                 'last_used_at' => $row['last_used_at'] === null ? null : (int) $row['last_used_at'],
             ];
         }
 
         return $result;
+    }
+
+    public function scopeOf(string $name): ?Scope
+    {
+        $select = $this->pdo->prepare('SELECT scope FROM tokens WHERE name = ?');
+        $select->execute([$name]);
+        $scope = $select->fetchColumn();
+
+        return $scope === false ? null : Scope::tryFrom((string) $scope);
     }
 
     /** @return string|null the name of the token, null if the token is unknown */

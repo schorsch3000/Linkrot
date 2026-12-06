@@ -296,6 +296,10 @@ final class SetupTest extends TestCase
         self::assertSame(409, $this->send('POST', json: ['action' => 'token_new', 'host' => 'files.example.com', 'name' => 'laptop'], cookie: $cookie)->status);
         self::assertStringContainsString('laptop', $this->send('GET', cookie: $cookie)->body);
         self::assertTrue($this->data($this->send('POST', json: ['action' => 'token_del', 'host' => 'files.example.com', 'name' => 'laptop'], cookie: $cookie))['ok']);
+        $phone = $this->data($this->send('POST', json: ['action' => 'token_new', 'host' => 'files.example.com', 'name' => 'phone', 'scope' => 'files'], cookie: $cookie));
+        self::assertStringContainsString('(files)', (string) $phone['message']);
+        self::assertStringContainsString('phone (only files)', $this->send('GET', cookie: $cookie)->body);
+        self::assertSame(400, $this->send('POST', json: ['action' => 'token_new', 'host' => 'files.example.com', 'name' => 'tablet', 'scope' => 'admin'], cookie: $cookie)->status);
 
         self::assertTrue($this->data($this->send('POST', json: ['action' => 'rewrite', 'host' => ''], cookie: $cookie))['ok']);
         self::assertTrue($this->data($this->send('POST', json: ['action' => 'migrate'], cookie: $cookie))['ok']);
