@@ -2,8 +2,8 @@
 # kept here to copy from; F-Droid itself does not read this file (docs/ANDROID.md, F-Droid).
 # The descriptions, the icon and the screenshots come from fastlane/metadata/android of the repository.
 Categories:
+  - File Transfer
   - Internet
-  - Connectivity
 License: GPL-3.0-only
 SourceCode: https://github.com/schorsch3000/Linkrot
 IssueTracker: https://github.com/schorsch3000/Linkrot/issues
