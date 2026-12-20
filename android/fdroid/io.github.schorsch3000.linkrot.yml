@@ -1,0 +1,38 @@
+# The recipe of the app for fdroiddata (https://gitlab.com/fdroid/fdroiddata, metadata/io.github.schorsch3000.linkrot.yml),
+# kept here to copy from; F-Droid itself does not read this file (docs/ANDROID.md, F-Droid).
+# The descriptions, the icon and the screenshots come from fastlane/metadata/android of the repository.
+Categories:
+  - Internet
+  - Connectivity
+License: GPL-3.0-only
+SourceCode: https://github.com/schorsch3000/Linkrot
+IssueTracker: https://github.com/schorsch3000/Linkrot/issues
+Changelog: https://github.com/schorsch3000/Linkrot/releases
+
+AutoName: linkrot
+
+RepoType: git
+Repo: https://github.com/schorsch3000/Linkrot.git
+# the release build is reproducible: F-Droid builds it and, if it matches, ships the APK of the GitHub release, signed
+# with the key of the project, so the app updates over a GitHub install and the other way round
+Binaries: https://github.com/schorsch3000/Linkrot/releases/download/v%v/linkrot-%v.apk
+
+Builds:
+  # the version name and code come from the tag (android/app/build.gradle.kts): v1.2.3 is 1.2.3 and 1020399
+  - versionName: 0.16.2
+    versionCode: 160299
+    commit: v0.16.2 # fdroiddata wants the full commit hash of the tag
+    subdir: android/app
+    gradle:
+      - yes
+    gradleprops:
+      - linkrotVersion=0.16.2
+
+# the SHA-256 of the signing certificate, lower case without colons:
+# apksigner verify --print-certs linkrot-<version>.apk | grep SHA-256
+AllowedAPKSigningKeys: 0000000000000000000000000000000000000000000000000000000000000000
+
+AutoUpdateMode: None
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 0.16.2
+CurrentVersionCode: 160299

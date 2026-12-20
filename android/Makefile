@@ -11,7 +11,7 @@ VERSION ?= dev
 APKSIGNER = $(lastword $(sort $(wildcard $(ANDROID_HOME)/build-tools/*/apksigner)))
 RELEASE_APK := app/build/outputs/apk/release
 
-.PHONY: build test lint dist clean precommit filekinds install audit repro fmt
+.PHONY: build test lint dist clean precommit filekinds fastlane install audit repro fmt
 
 build:
 	$(GRADLE) assembleDebug
@@ -41,6 +41,15 @@ dist:
 		cp $(RELEASE_APK)/app-release-unsigned.apk dist/linkrot-$(VERSION)-unsigned.apk; \
 		echo "android: no app/keystore.properties, dist/linkrot-$(VERSION)-unsigned.apk cannot be installed" >&2; \
 	fi
+
+# The icon and the screenshots of the store listing (F-Droid reads ../fastlane/metadata/android), rendered by the tests.
+FASTLANE := ../fastlane/metadata/android/en-US/images
+SHOTS := $(foreach s,files file upload connect,$(s)-light) files-dark upload-dark
+fastlane:
+	$(GRADLE) testDebugUnitTest --tests '*.ScreenshotTest' --tests '*.StoreIconTest'
+	cp app/build/outputs/roborazzi/icon.png $(FASTLANE)/icon.png
+	rm -f $(FASTLANE)/phoneScreenshots/*.png
+	n=1; for s in $(SHOTS); do cp app/build/outputs/roborazzi/$$s.png $(FASTLANE)/phoneScreenshots/$$n-$$s.png; n=$$((n + 1)); done
 
 clean:
 	$(GRADLE) clean

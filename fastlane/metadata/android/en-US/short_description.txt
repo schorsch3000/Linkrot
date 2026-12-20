@@ -1,0 +1,1 @@
+Share files to your own linkrot host; the links expire on their own

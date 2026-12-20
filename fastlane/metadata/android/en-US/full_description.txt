@@ -1,0 +1,12 @@
+<p>The phone's side of <a href="https://github.com/schorsch3000/Linkrot">linkrot</a>, a self-hosted file sharing server: upload a file, get a link, and after the time you picked (or the number of downloads you allowed) the link stops working and the file is gone.</p>
+
+<p><b>You need a linkrot server</b> of your own (or one you have a token for). The app connects to it by scanning the QR code of <tt>lr token new phone --qr</tt>, or with server and token typed in.</p>
+
+<ul>
+<li><b>Share</b> a file, several files, a photo or a text to linkrot from any app. Pick the lifetime (the presets the host allows) and the number of downloads.</li>
+<li>Uploads run in the background with a notification, in chunks: a lost connection costs one chunk, and an interrupted upload resumes.</li>
+<li>When it is done, the link is copied and can be shared or shown as a QR code.</li>
+<li>The list shows the files of the host with size, the time until they rot and the downloads left. Change their lifetime and downloads, or delete them.</li>
+</ul>
+
+<p>The token is encrypted with a key of the Android Keystore and kept out of backups. Plain http is refused, except to the phone itself.</p>

@@ -80,6 +80,12 @@ android {
         }
     }
 
+    // no dependency metadata in the signing block: it is encrypted for Google Play only, F-Droid refuses it
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     packaging {
         resources.excludes += setOf("META-INF/*.version", "META-INF/versions/9/OSGI-INF/MANIFEST.MF", "DebugProbesKt.bin")
     }
