@@ -30,7 +30,7 @@ Builds:
 
 # the SHA-256 of the signing certificate, lower case without colons:
 # apksigner verify --print-certs linkrot-<version>.apk | grep SHA-256
-AllowedAPKSigningKeys: 0000000000000000000000000000000000000000000000000000000000000000
+AllowedAPKSigningKeys: c781e10b43acf4e639baac838ccd1616fce09b7200b5e3e347336205b099aa9d
 
 AutoUpdateMode: None
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
