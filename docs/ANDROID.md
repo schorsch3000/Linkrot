@@ -108,6 +108,35 @@ keyPassword=...
 
 CI builds the release APK unsigned on every push, so a broken release build shows up before a tag.
 
+## F-Droid
+
+The app has no proprietary dependency (no Google Play services, no Firebase, no tracking), so it fits F-Droid. What F-Droid
+needs from the repository:
+
+- `fastlane/metadata/android/en-US/` at the root: title, short and full description, the icon and the screenshots.
+  `make -C android fastlane` renders the icon (`StoreIconTest`) and the screenshots (`ScreenshotTest`) again and copies
+  them there; run it when the screens change, and commit the result. A changelog for F-Droid would go to
+  `changelogs/<versionCode>.txt`, for example `changelogs/1020399.txt` for 1.2.3.
+- No dependency metadata in the APK signing block (`dependenciesInfo` in `app/build.gradle.kts`): it is encrypted for
+  Google and F-Droid's scanner refuses it.
+- A reproducible release build. The same commit and version give the same unsigned APK, byte for byte, in another
+  directory and without the Gradle build cache. So F-Droid can build the app, compare it with `linkrot-<version>.apk` of
+  the GitHub release (`Binaries` in the recipe) and ship that one, signed with the key of the project: the app then
+  updates over an install from GitHub and the other way round. Keep it so: nothing in the build may depend on the time,
+  the path or the machine.
+
+The recipe for [fdroiddata](https://gitlab.com/fdroid/fdroiddata) is `android/fdroid/io.github.schorsch3000.linkrot.yml`.
+`AllowedAPKSigningKeys` is the SHA-256 of the certificate of the release key (`apksigner verify --print-certs
+linkrot-<version>.apk`). Before a merge request there: put the full commit hash of the tag into `commit`, and check it
+with `fdroid lint`, `fdroid rewritemeta` and `fdroid build -v io.github.schorsch3000.linkrot:<versionCode>` in a checkout
+of fdroiddata ([Quick Start](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/)); the build downloads
+the APK of the GitHub release and compares it. Releases up to 0.16.1 have the dependency metadata in their signing block,
+which `fdroid scanner` refuses: the first version for F-Droid is the first release after it was turned off.
+
+The version code is computed from the tag, so F-Droid cannot read it from the source and its update check cannot add a
+new version by itself (`AutoUpdateMode: None`): every release needs a new build entry in fdroiddata, with `versionName`,
+`versionCode`, `commit` and `gradleprops: linkrotVersion=<version>`.
+
 ## Development notes
 
 The screenshot tests (Robolectric and Roborazzi) render the screens on the JVM in light and dark into
