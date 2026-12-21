@@ -86,6 +86,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: v
         run: echo "version=$(.github/scripts/release-version.sh)" >> "$GITHUB_OUTPUT"
+      # F-Droid builds the version of version.properties at the tag and compares it with this APK (docs/ANDROID.md)
+      - name: version.properties is the tag
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if ! grep -qxF "versionName=$VERSION" android/version.properties; then
+            echo "::error::android/version.properties is not $VERSION: tag with git release, which writes it (android/scripts/version.sh)"
+            exit 1
+          fi
       - name: Gradle cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

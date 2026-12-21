@@ -75,6 +75,12 @@ The release workflow builds `linkrot-<version>.apk` from the tag (`v1.2.3` gives
 version code `1020399`; a pre-release `v1.2.3-rc2` gets `1020302`, so the release replaces it on the phone), signs it,
 checks the signature with `apksigner` and attaches it to the release.
 
+Tag a release with [git release](https://github.com/schorsch3000/git-release) (`git release minor`): its bump step
+(`.git-release.toml`) runs `android/scripts/version.sh`, which writes the version and its version code into
+`android/version.properties`, committed as `release: <tag>` below the tag. F-Droid reads the file at the tag, and a Gradle
+build without `-PlinkrotVersion` takes its version from there. The release workflow refuses a tag whose
+`version.properties` has another version, and the build one whose version code is not the computed one.
+
 Android installs an update only if it is signed with the same key as the installed app. So there is **one key for all
 releases, for good**: losing it means that every phone has to uninstall the app (and connect again) to get the next
 version. Make it once and keep the `.jks` and its passwords somewhere safe, outside the repository:
@@ -133,11 +139,9 @@ of fdroiddata ([Quick Start](https://f-droid.org/docs/Submitting_to_F-Droid_Quic
 the APK of the GitHub release and compares it. Releases up to 0.16.1 have the dependency metadata in their signing block,
 which `fdroid scanner` refuses: the first version for F-Droid is the first release after it was turned off.
 
-The version code is computed from the tag, so F-Droid cannot read it from the source: its update check (`fdroid
-checkupdates`, also a CI job of fdroiddata) fails with "Couldn't find any version information" on `UpdateCheckMode:
-Tags`. The recipe has `UpdateCheckMode: None` and `AutoUpdateMode: None`, and every release needs a merge request to
-fdroiddata with a new build entry: `versionName`, `versionCode`, `commit` and `gradleprops: linkrotVersion=<version>`,
-and `CurrentVersion` and `CurrentVersionCode`.
+F-Droid finds a new release by itself: its update check (`UpdateCheckMode: Tags`, `UpdateCheckData`) reads
+`android/version.properties` at the latest tags, and `AutoUpdateMode: Version` adds the build entry for it. Tags from
+before the file (up to `v0.17.0`) have no version for it; the first version in the recipe is the first release after.
 
 ## Development notes
 

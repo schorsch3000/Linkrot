@@ -1,3 +1,4 @@
 tag_prefix = "v"
+# the version of the Android app for F-Droid, committed as "release: <tag>" (docs/ANDROID.md, F-Droid)
+bump = ["android/scripts/version.sh \"$GIT_RELEASE_VERSION\""]
 post = ["git push", "git push --tags"]
-

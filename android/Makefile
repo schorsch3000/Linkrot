@@ -25,6 +25,7 @@ filekinds:
 	php scripts/filekinds.php > $(FILEKINDS)
 
 lint:
+	shellcheck scripts/version.sh
 	@php scripts/filekinds.php | cmp -s - $(FILEKINDS) || { echo "$(FILEKINDS) is not current: make filekinds" >&2; exit 1; }
 	$(GRADLE) lintDebug
 
