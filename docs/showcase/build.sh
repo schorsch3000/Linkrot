@@ -58,7 +58,7 @@ export LINKROT_CONFIG="$tmp/lr.toml"
 # a fresh server would say in the first line that its cleanup has not run yet; let it
 "$tmp/bin/lr" cleanup -q
 PORT="$port" BIN="$tmp/bin" WORK="$tmp/work" OUT="$out" python3 "$here/record.py"
-"$here/node_modules/.bin/svg-term" --in "$out/demo.cast" --out "$out/demo.svg" --window --no-cursor --width 122 --height 22 --padding 12
+python3 "$here/castsvg.py" "$out/demo.cast" "$out/demo.svg"
 
 echo "showcase: done"
 ls -l "$out"

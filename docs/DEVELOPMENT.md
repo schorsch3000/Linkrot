@@ -82,8 +82,8 @@ directory with two hosts, uploads sample files through the API and applies a the
 - **Screenshots** (`screenshots.mjs`): headless Chromium through `playwright-core`, light and dark, at 2x. The browser is
   told that `files.example.com` is this machine (`--host-resolver-rules`), so the pages show the URLs a deployment shows.
 - **Recording** (`record.py`): a bash in a pseudo-terminal, typed at the speed of a person, the real `lr` and `curl`, colors
-  and progress bar included. It writes an asciicast (`demo.cast`, playable with `asciinema play`), `svg-term` renders the
-  animated `demo.svg` that the README embeds. The only edit is cosmetic and documented in the script: the origin of the
+  and progress bar included. It writes an asciicast (`demo.cast`, playable with `asciinema play`), and `castsvg.py`
+  (standard library only) renders the animated `demo.svg` that the README embeds. The only edit is cosmetic and documented in the script: the origin of the
   local server (`http://localhost:<port>`) is shown as `https://files.example.com`.
 - **Needs** go, php (with apcu and pdo_sqlite), python3, node with npm (`npm ci` runs in `docs/showcase`, the packages are
   pinned in its `package-lock.json`) and a Chromium: `CHROMIUM=/path/to/chromium make showcase` if it is not on the `PATH`.
