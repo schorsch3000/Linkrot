@@ -9,3 +9,4 @@ server/build/
 cli/dist/
 .tools/
 *.jks
+.envrc
