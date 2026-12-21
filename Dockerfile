@@ -7,7 +7,7 @@
 # The same tree as the release tarball (make -C server build), with the production dependencies installed the way
 # app/install.sh does it.
 # The Alpine version is written out in both stages, not taken from an ARG: Dependabot only updates what it finds in FROM.
-FROM alpine:3.22 AS build
+FROM alpine:3.25 AS build
 ARG LINKROT_VERSION=dev
 RUN apk add --no-cache bash jq make \
         php84 php84-phar php84-openssl php84-zip php84-mbstring php84-iconv php84-ctype php84-pdo_sqlite php84-pecl-apcu \
@@ -21,7 +21,7 @@ RUN make -C server build VERSION="${LINKROT_VERSION}" \
     && composer --working-dir=server/build/dist/app install --no-dev --no-interaction --no-progress --prefer-dist \
         --optimize-autoloader --classmap-authoritative
 
-FROM alpine:3.22
+FROM alpine:3.25
 ARG LINKROT_VERSION=dev
 LABEL org.opencontainers.image.title="linkrot" \
       org.opencontainers.image.description="Share a file from the terminal. The link rots on its own." \
