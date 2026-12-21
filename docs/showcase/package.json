@@ -4,6 +4,6 @@
   "description": "Makes the screenshots and the terminal recording of the README (docs/img). Development only, not shipped.",
   "type": "module",
   "devDependencies": {
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.66.1"
   }
 }
