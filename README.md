@@ -89,6 +89,8 @@ uploads it every time you save, so you can refresh the browser and see what you 
 - **Many hosts per installation**, each with its own tokens, files, quota and cleanup.
 - **An Android app** for the phone: share any file to linkrot, list, change and delete your files. It connects with the
   QR code of `lr token new phone --qr`, and its token can only handle files ([docs/ANDROID.md](docs/ANDROID.md)).
+  Install the APK of a release, or add the [F-Droid repository](https://schorsch3000.github.io/Linkrot/fdroid/repo?fingerprint=2348EE9DFF99BACBA757BE478027D1DE75E70E5B3AAA7A6A2A4415C6D1B72FEC)
+  and get the updates there.
 - **Pages you can shape:** colors, taglines, the `X-Rot` header lines, Markdown pages with strict rendering (no raw HTML),
   an imprint link on every page, a start page of your own.
 - **A terminal that behaves.** Results on stdout, progress on stderr, `--json`, `-q` for scripts.

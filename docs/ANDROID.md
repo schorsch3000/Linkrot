@@ -33,10 +33,16 @@ schorsch3000/Linkrot`, like the other files ([DEPLOYMENT.md](DEPLOYMENT.md#verif
 ### From the F-Droid repository
 
 The project's own F-Droid repository serves the same signed APKs as the releases, so the F-Droid app installs and updates
-linkrot: in F-Droid, Settings, Repositories, add `https://schorsch3000.github.io/Linkrot/fdroid/repo`, or open that page
-in the browser of the phone and scan its QR code. The page also shows the fingerprint of the key that signs the index of
-the repository, to check it against the one F-Droid shows when it adds it. The app has the same signature as the APK
-of a release, so both ways update each other.
+linkrot: open
+[https://schorsch3000.github.io/Linkrot/fdroid/repo?fingerprint=2348EE9DFF99BACBA757BE478027D1DE75E70E5B3AAA7A6A2A4415C6D1B72FEC](https://schorsch3000.github.io/Linkrot/fdroid/repo?fingerprint=2348EE9DFF99BACBA757BE478027D1DE75E70E5B3AAA7A6A2A4415C6D1B72FEC)
+on the phone (F-Droid takes it over), or in F-Droid, Settings, Repositories, add `https://schorsch3000.github.io/Linkrot/fdroid/repo`.
+The index of the repository is signed with the key of this fingerprint (SHA-256), which F-Droid shows when it adds it:
+
+```
+23 48 EE 9D FF 99 BA CB A7 57 BE 47 80 27 D1 DE 75 E7 0E 5B 3A AA 7A 6A 2A 44 15 C6 D1 B7 2F EC
+```
+
+The app has the same signature as the APK of a release, so both ways update each other.
 
 ## Using it
 
