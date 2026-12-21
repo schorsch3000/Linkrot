@@ -5,6 +5,11 @@ updates:
     directory: /cli
     schedule:
       interval: weekly
+  # gofumpt, golangci-lint and govulncheck (make -C cli lint, audit)
+  - package-ecosystem: gomod
+    directory: /cli/tools
+    schedule:
+      interval: weekly
   - package-ecosystem: composer
     directory: /server/app
     schedule:
@@ -19,5 +24,10 @@ updates:
       interval: weekly
   - package-ecosystem: docker
     directory: /
+    schedule:
+      interval: weekly
+  # the tools that make the README images (docs/showcase/build.sh), development only
+  - package-ecosystem: npm
+    directory: /docs/showcase
     schedule:
       interval: weekly

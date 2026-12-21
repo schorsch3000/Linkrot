@@ -62,13 +62,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: cli/go.mod
-          cache-dependency-path: cli/go.sum
-
-      - name: Cache lint tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/go/bin
-          key: go-tools-${{ runner.os }}-${{ hashFiles('cli/Makefile') }}
+          # the module and build caches also hold the linters of cli/tools/go.mod (go tool)
+          cache-dependency-path: |
+            cli/go.sum
+            cli/tools/go.sum
 
       - run: make -C cli install
       - run: make -C cli precommit

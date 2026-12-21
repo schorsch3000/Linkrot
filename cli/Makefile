@@ -4,16 +4,14 @@ export PATH := $(PATH):/usr/local/go/bin:$(HOME)/go/bin:$(abspath ../.tools/bin)
 BIN      := bin/linkrot
 VERSION  ?= dev
 LDFLAGS  := -X github.com/schorsch3000/Linkrot/internal/cli.Version=$(VERSION)
-GOFUMPT  := mvdan.cc/gofumpt@v0.12.0
-GOLANGCI := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-GOVULN   := golang.org/x/vuln/cmd/govulncheck@v1.9.0
+# gofumpt, golangci-lint and govulncheck, in the versions of tools/go.mod (kept up to date by Dependabot)
+TOOL     := go tool -modfile=tools/go.mod
 
 .PHONY: install build dist run test release-test lint audit repro fmt clean precommit
 
 install:
 	go mod download
-	@command -v gofumpt >/dev/null || go install $(GOFUMPT)
-	@command -v golangci-lint >/dev/null || go install $(GOLANGCI)
+	go mod download -modfile=tools/go.mod
 
 build:
 	go build -trimpath -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/linkrot
@@ -37,13 +35,13 @@ release-test:
 lint:
 	shellcheck scripts/dist.sh scripts/dist-test.sh ../.github/scripts/*.sh
 	go vet ./...
-	golangci-lint run ./...
-	@out="$$(gofumpt -l .)" || exit 1; test -z "$$out" || { echo "gofumpt would change:"; echo "$$out"; exit 1; }
+	$(TOOL) golangci-lint run ./...
+	@out="$$($(TOOL) gofumpt -l .)" || exit 1; test -z "$$out" || { echo "gofumpt would change:"; echo "$$out"; exit 1; }
 
 # Known vulnerabilities in the dependencies and the standard library that the code really reaches (needs the
 # network, vuln.go.dev); fails on any finding.
 audit:
-	go run $(GOVULN) ./...
+	$(TOOL) govulncheck ./...
 
 # The release archives must be bit for bit the same whoever builds them: build twice, the second time with another umask,
 # time zone and locale, and compare.
@@ -54,7 +52,7 @@ repro:
 	if [ "$$a" = "$$b" ]; then echo "reproducible: $$a"; else echo "NOT reproducible: $$a != $$b"; exit 1; fi
 
 fmt:
-	gofumpt -w .
+	$(TOOL) gofumpt -w .
 
 clean:
 	rm -rf bin dist

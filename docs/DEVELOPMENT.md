@@ -118,12 +118,13 @@ without reaching a CA) until its healthcheck answers, and the end-to-end tests r
 publishes the image as `ghcr.io/<owner>/linkrot:edge` (job `edge`, `.github/workflows/image.yml`). The job `shared` runs
 the shared hosting zip on Apache (mod_php, `.htaccess`, no APCu), once with the data next to the document root and once
 below it, and the end-to-end tests through `setup.php` against it. Tool versions of the Go linters are pinned in
-`cli/Makefile`.
+`cli/tools/go.mod` and run with `go tool`.
 
 Both jobs also run `make audit` (`composer audit --locked`, `govulncheck`), which **fails on any known vulnerability**; since
 the release requires green CI, a new advisory blocks releases until the dependency is updated. `audit.yml` runs the same
 checks every Monday, so a new advisory shows up even when nobody pushes. `.github/dependabot.yml` opens weekly pull
-requests for Go modules, Composer packages, GitHub Actions and the base images of the Dockerfile. All actions are pinned by commit SHA (the comment names
+requests for Go modules (the CLI and its linters in `cli/tools`), Composer packages, the Android app's Gradle
+dependencies, the npm packages of `docs/showcase`, GitHub Actions and the base images of the Dockerfile. All actions are pinned by commit SHA (the comment names
 the version); Dependabot keeps both up to date. `govulncheck` needs `vuln.go.dev`, which a restricted network may
 block.
 
