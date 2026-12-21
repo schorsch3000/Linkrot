@@ -32,7 +32,7 @@ build() {
 # 1. the times come from SOURCE_DATE_EPOCH
 build epoch SOURCE_DATE_EPOCH="$epoch"
 # (output is captured first: grep -q ending the pipe early would fail it under pipefail)
-listing="$(tar --full-time -tvf "$tmp"/epoch.dist/*.tar.gz)"
+listing="$(TZ=UTC tar --full-time -tvf "$tmp"/epoch.dist/*.tar.gz)" # tar shows the times in the local zone
 grep -q '2001-09-09 01:46:40' <<<"$listing" || fail "tar entries do not carry SOURCE_DATE_EPOCH: $listing"
 listing="$(unzip -Z "$tmp"/epoch.dist/*.zip)"
 grep -q '01-Sep-09 01:46\|2001-Sep-09 01:46\|20010909.014640' <<<"$listing" || fail "zip entries do not carry SOURCE_DATE_EPOCH: $listing"
