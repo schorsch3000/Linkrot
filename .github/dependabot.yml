@@ -22,6 +22,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # its v5 uploaded an artifact that deploy-pages v5 did not find (fdroid-repo.yml)
+      - dependency-name: actions/upload-pages-artifact
+        versions: [">= 5"]
   - package-ecosystem: docker
     directory: /
     schedule:
