@@ -8,7 +8,8 @@ name: Release
 #                                     the .jks), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 #   SHA256SUMS
 #   ghcr.io/<owner>/linkrot:<version> (and :1.2, :1, :latest for a release that is no pre-release), see image.yml
-# Every file and the image also get a signed build provenance attestation.
+# Every file and the image also get a signed build provenance attestation. After a successful release,
+# fdroid-repo.yml puts the APK into the F-Droid repository on GitHub Pages.
 
 on:
   push:

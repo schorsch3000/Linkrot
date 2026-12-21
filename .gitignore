@@ -9,4 +9,5 @@ server/build/
 cli/dist/
 .tools/
 *.jks
+*.p12
 .envrc
