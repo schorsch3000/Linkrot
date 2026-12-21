@@ -133,9 +133,11 @@ of fdroiddata ([Quick Start](https://f-droid.org/docs/Submitting_to_F-Droid_Quic
 the APK of the GitHub release and compares it. Releases up to 0.16.1 have the dependency metadata in their signing block,
 which `fdroid scanner` refuses: the first version for F-Droid is the first release after it was turned off.
 
-The version code is computed from the tag, so F-Droid cannot read it from the source and its update check cannot add a
-new version by itself (`AutoUpdateMode: None`): every release needs a new build entry in fdroiddata, with `versionName`,
-`versionCode`, `commit` and `gradleprops: linkrotVersion=<version>`.
+The version code is computed from the tag, so F-Droid cannot read it from the source: its update check (`fdroid
+checkupdates`, also a CI job of fdroiddata) fails with "Couldn't find any version information" on `UpdateCheckMode:
+Tags`. The recipe has `UpdateCheckMode: None` and `AutoUpdateMode: None`, and every release needs a merge request to
+fdroiddata with a new build entry: `versionName`, `versionCode`, `commit` and `gradleprops: linkrotVersion=<version>`,
+and `CurrentVersion` and `CurrentVersionCode`.
 
 ## Development notes
 

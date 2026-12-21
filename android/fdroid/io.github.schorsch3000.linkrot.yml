@@ -33,6 +33,6 @@ Builds:
 AllowedAPKSigningKeys: c781e10b43acf4e639baac838ccd1616fce09b7200b5e3e347336205b099aa9d
 
 AutoUpdateMode: None
-UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckMode: None
 CurrentVersion: 0.17.0
 CurrentVersionCode: 170099
