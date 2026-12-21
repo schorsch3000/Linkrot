@@ -1,0 +1,83 @@
+name: F-Droid repository
+
+# The F-Droid repository of the app on GitHub Pages, https://<owner>.github.io/Linkrot/fdroid/repo (docs/ANDROID.md):
+# the signed APKs of the latest three releases, exactly as they are attached to them (nothing is built again), with an
+# index signed by the repository key in the secrets FDROID_KEYSTORE (base64 of the keystore), FDROID_KEYSTORE_PASSWORD,
+# FDROID_KEY_ALIAS and FDROID_KEY_PASSWORD. Runs after every successful release, and by hand.
+#
+# It runs on the default branch (workflow_run), which the github-pages environment allows to deploy; the release
+# workflow itself runs on the tag.
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  fdroid-repo:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}fdroid/repo/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: .github/fdroid/requirements.txt
+      - run: pip install -r .github/fdroid/requirements.txt
+
+      # pre-releases stay out: their version code is above the release before them, so phones would update to them
+      - name: APKs of the latest releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir apks
+          gh release list --exclude-pre-releases --exclude-drafts --limit 3 --json tagName --jq '.[].tagName' |
+            while read -r tag; do gh release download "$tag" --pattern 'linkrot-*.apk' --dir apks; done
+          ls -l apks
+
+      - name: Repository key
+        env:
+          KEYSTORE: ${{ secrets.FDROID_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::the secrets FDROID_KEYSTORE, FDROID_KEYSTORE_PASSWORD, FDROID_KEY_ALIAS and FDROID_KEY_PASSWORD are needed to sign the index (docs/ANDROID.md)"
+            exit 1
+          fi
+          umask 077
+          base64 -d <<<"$KEYSTORE" >"$RUNNER_TEMP/fdroid.p12"
+
+      - name: Repository
+        env:
+          FDROID_KEYSTORE: ${{ runner.temp }}/fdroid.p12
+          FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
+          FDROID_KEY_ALIAS: ${{ secrets.FDROID_KEY_ALIAS }}
+          FDROID_KEY_PASSWORD: ${{ secrets.FDROID_KEY_PASSWORD }}
+          FDROID_REPO_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/fdroid/repo
+        run: .github/scripts/fdroid-repo.sh apks site
+
+      - name: Forget the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/fdroid.p12"
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

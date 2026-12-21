@@ -31,3 +31,8 @@ updates:
     directory: /docs/showcase
     schedule:
       interval: weekly
+  # fdroidserver, for the F-Droid repository on GitHub Pages (fdroid-repo.yml)
+  - package-ecosystem: pip
+    directory: /.github/fdroid
+    schedule:
+      interval: weekly

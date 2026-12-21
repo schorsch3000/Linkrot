@@ -30,6 +30,14 @@ from the browser (or the file manager). Updates are installed the same way, over
 the same key. Check a download with `SHA256SUMS` and `gh attestation verify linkrot-<version>.apk --repo
 schorsch3000/Linkrot`, like the other files ([DEPLOYMENT.md](DEPLOYMENT.md#verifying-a-release)).
 
+### From the F-Droid repository
+
+The project's own F-Droid repository serves the same signed APKs as the releases, so the F-Droid app installs and updates
+linkrot: in F-Droid, Settings, Repositories, add `https://schorsch3000.github.io/Linkrot/fdroid/repo`, or open that page
+in the browser of the phone and scan its QR code. The page also shows the fingerprint of the key that signs the index of
+the repository, to check it against the one F-Droid shows when it adds it. The app has the same signature as the APK
+of a release, so both ways update each other.
+
 ## Using it
 
 - **Share** a file, several files, a photo or a text to linkrot from any app. A dialog over that app takes the name (of one
@@ -145,6 +153,30 @@ which `fdroid scanner` refuses: the first version for F-Droid is the first relea
 F-Droid finds a new release by itself: its update check (`UpdateCheckMode: Tags`, `UpdateCheckData`) reads
 `android/version.properties` at the latest tags, and `AutoUpdateMode: Version` adds the build entry for it. Tags from
 before the file (up to `v0.17.0`) have no version for it; the first version in the recipe is the first release after.
+
+## F-Droid repository
+
+`.github/workflows/fdroid-repo.yml` publishes the repository on GitHub Pages after every successful release (and by hand,
+Run workflow): `.github/scripts/fdroid-repo.sh` puts the APKs of the three latest releases (no pre-releases), exactly as
+they are attached to them, into a repository with the descriptions, icon and screenshots of `fastlane/`, and
+`fdroid update` signs its index. Nothing is built again, and the APKs keep the signature of the release key.
+
+The index is signed with a key of its own, not the release key. Make it once and keep it like the release key: a new
+one makes every phone remove and add the repository again.
+
+```
+keytool -genkeypair -keystore linkrot-fdroid.p12 -storetype PKCS12 -alias linkrot-fdroid -keyalg RSA -keysize 4096 \
+  -validity 36500 -dname "CN=linkrot F-Droid repository"
+base64 -w0 linkrot-fdroid.p12 | gh secret set FDROID_KEYSTORE
+gh secret set FDROID_KEYSTORE_PASSWORD     # the store password
+gh secret set FDROID_KEY_ALIAS --body linkrot-fdroid
+gh secret set FDROID_KEY_PASSWORD          # with PKCS12 the same as the store password
+```
+
+GitHub Pages must be on (Settings, Pages, Source: GitHub Actions). The workflow runs on the default branch, which the
+`github-pages` environment allows to deploy. To build the repository locally, with fdroidserver
+(`.github/fdroid/requirements.txt`) installed and the APKs in a folder: `FDROID_KEYSTORE=... FDROID_KEYSTORE_PASSWORD=...
+FDROID_KEY_ALIAS=... FDROID_KEY_PASSWORD=... .github/scripts/fdroid-repo.sh APK_DIR OUT_DIR`.
 
 ## Development notes
 
