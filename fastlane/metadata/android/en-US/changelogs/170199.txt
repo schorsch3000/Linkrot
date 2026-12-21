@@ -1,0 +1,1 @@
+• First release for F-Droid: reproducible build, signed with the same key as the APK on GitHub

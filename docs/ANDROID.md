@@ -121,8 +121,11 @@ needs from the repository:
 
 - `fastlane/metadata/android/en-US/` at the root: title, short and full description, the icon and the screenshots.
   `make -C android fastlane` renders the icon (`StoreIconTest`) and the screenshots (`ScreenshotTest`) again and copies
-  them there; run it when the screens change, and commit the result. A changelog for F-Droid would go to
-  `changelogs/<versionCode>.txt`, for example `changelogs/1020399.txt` for 1.2.3.
+  them there; run it when the screens change, and commit the result.
+- A changelog per release, `changelogs/<versionCode>.txt` there (`1020399.txt` for 1.2.3), at most 500 characters.
+  git release writes it with `android/scripts/changelog.sh`: one line per commit since the previous tag that changes
+  what goes into the APK (the app, its build, its libraries; Dependabot's bumps become "Updated libraries"). To say it
+  better, write and commit the file before `git release`: an existing changelog is kept.
 - No dependency metadata in the APK signing block (`dependenciesInfo` in `app/build.gradle.kts`): it is encrypted for
   Google and F-Droid's scanner refuses it.
 - A reproducible release build. The same commit and version give the same unsigned APK, byte for byte, in another
